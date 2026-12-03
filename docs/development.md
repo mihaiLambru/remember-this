@@ -73,10 +73,21 @@ and must be signed before installation/distribution. Instrumented tests, when
 present, run via `./gradlew connectedDebugAndroidTest` on an emulator or device.
 The current small unit-test suite is not proof of end-to-end security.
 
+## Linux CLI
+
+```sh
+cd apps/linux
+go vet ./... && go test ./...
+./install.sh
+```
+
+Tests run against a fake receiver in `internal/fakereceiver`; they do not prove
+compatibility with the Swift receiver.
+
 ## Shared protocol generation
 
-Edit `packages/protocol/pairing.proto` and `transfer.proto`, then regenerate both
-consumers. Android reads this directory directly through the Protobuf Gradle
+Edit `packages/protocol/pairing.proto` and `transfer.proto`, then regenerate all
+consumers. For Go, run `apps/linux/scripts/generate-protocol.sh`. Android reads this directory directly through the Protobuf Gradle
 plugin:
 
 ```sh
@@ -107,6 +118,7 @@ major version is 2. Do not infer runtime compatibility from that namespace.
 - macOS: Swift tests and the standalone unit-test executable, then application archive.
 - iOS: unsigned Simulator build and zip.
 - Android: JDK 21, `test assembleRelease`, unsigned APK upload.
+- Linux: `go vet`, `go test`, and amd64/arm64 builds.
 
 Artifacts expire after 14 days. `.github/workflows/release.yml` accepts `vX.Y.Z`
 tags and publishes the macOS zip/checksum and iOS Simulator zip to GitHub

@@ -1,7 +1,9 @@
 # Local sharing
 
-Remember This transfers content only across the local network. It has no cloud
-relay, account service, remote queue, or Internet fallback. A phone can pair
+Remember This transfers content directly between your devices, over the local
+network or a private VPN. It has no cloud relay, account service, remote queue,
+or public-Internet fallback. The receiver listens on TCP port 47653, which the
+[Linux CLI](../apps/linux/README.md) connects to by address. A phone can pair
 with more than one Mac, but a transfer can only complete while the phone and
 target Mac are reachable on the same LAN.
 
@@ -73,7 +75,7 @@ identity and may trigger Keychain access prompts after replacement.
 - **Secure connection failed** — the discovered receiver did not establish the
   expected encrypted connection.
 
-There is intentionally no Internet fallback when a Mac is unavailable.
+There is intentionally no public-Internet fallback when a Mac is unavailable.
 
 ## Development verification
 

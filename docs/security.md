@@ -22,6 +22,13 @@ validation is pending; a successful build or QR unit test does not prove it.
 - A global rolling limit accepts 30 connections/minute. Address-string prefix
   filtering attempts to restrict peers to private/link-local addresses.
 
+- The Linux CLI requires TLS 1.3, checks the SPKI pin during the handshake and
+  verifies the Mac's signatures. It trusts the pairing code, not the address.
+- The Mac accepts `localhost`, `::1` (not IPv4 `127.0.0.1`), private-range,
+  link-local IPv6 and 100.64.0.0/10 peers.
+- The copied pairing code is marked concealed and skipped by clipboard history.
+  Other clipboard tools or Universal Clipboard may still see it until it expires.
+
 ## Where data is stored
 
 | Data | Storage |
@@ -32,6 +39,7 @@ validation is pending; a successful build or QR unit test does not prove it.
 | Mac TLS identity | Exportable RSA-2048 private key/certificate in PKCS#12; archive/password stored separately in Keychain service `com.rememberthis.app.transport.v2.rsa` |
 | Mac paired phones | Keychain service `com.rememberthis.app.paired-devices.v4` |
 | Mac transfer IDs/timestamps | Keychain service `com.rememberthis.app.transfer-receipts.v1` |
+| Linux CLI identity and pairing | `~/.config/remember-this/` (directory 0700, files 0600), **not encrypted** |
 | Android identity | Ed25519 PKCS#8 key and device UUID in encrypted preferences `remember-this-device-identity-v2`, protected by an Android Keystore AES-256-GCM master key |
 | Android paired Macs | Encrypted preferences `remember-this-pairings` protected by a Keystore master key; app backup disabled |
 | QR secret | Mac memory and the invitation QR; not a durable pairing credential |

@@ -48,8 +48,12 @@ rotation/re-pair process.
 ## Security decisions to keep explicit
 
 - No automatic trust migration on key or device-ID change.
-- No pairing through a manually typed IP address in v1; it bypasses the stated
-  local discovery product boundary and makes user verification weaker.
+- A typed address (Linux CLI) only locates the receiver. Pairing still requires
+  the one-time pairing code, which carries the receiver's key and TLS pin, so
+  the address is never a source of trust.
+- Reach is limited to `::1`, private ranges, link-local IPv6 and 100.64.0.0/10 (private VPNs
+  such as Tailscale). Carrier-grade NAT shares that last range, so the filter is
+  not an authorization control.
 - No remote queue, retry server, analytics payload capture, or cloud backup of
   transferred content.
 - No automatic execution, preview process, or Finder reveal of incoming files.
