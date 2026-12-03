@@ -5,7 +5,18 @@ network or a private VPN such as Tailscale.
 
 ## Install
 
-Needs Go (see `go.mod` for the version).
+Without Go, download `rt-linux-amd64` or `rt-linux-arm64` (check `uname -m`:
+`x86_64` is amd64, `aarch64` is arm64) and its `.sha256` file from a GitHub
+Release, then:
+
+```sh
+sha256sum -c rt-linux-amd64.sha256
+install -D -m 755 rt-linux-amd64 ~/.local/bin/rt
+```
+
+Releases include `rt` from the first tag made after it was merged.
+
+From source, you need Go (see `go.mod` for the version).
 
 ```sh
 ./install.sh            # builds into ~/.local/bin/rt

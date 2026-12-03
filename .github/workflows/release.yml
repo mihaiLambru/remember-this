@@ -50,6 +50,19 @@ jobs:
           ditto -c -k --sequesterRsrc --keepParent \
             "build/Build/Products/Release-iphonesimulator/Remember This.app" \
             "dist/Remember-This-iOS-simulator-${{ steps.version.outputs.value }}.zip"
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/linux/go.mod
+          cache-dependency-path: apps/linux/go.sum
+      - name: Test and build Linux release binaries
+        working-directory: apps/linux
+        run: |
+          go vet ./...
+          go test ./...
+          for arch in amd64 arm64; do
+            CGO_ENABLED=0 GOOS=linux GOARCH="$arch" go build -trimpath -o "dist/rt-linux-$arch" ./cmd/rt
+            (cd dist && shasum -a 256 "rt-linux-$arch" > "rt-linux-$arch.sha256")
+          done
       - name: Publish GitHub release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -58,5 +71,6 @@ jobs:
             "apps/macos/dist/Remember-This-${{ steps.version.outputs.value }}.zip" \
             "apps/macos/dist/Remember-This-${{ steps.version.outputs.value }}.zip.sha256" \
             "apps/ios/RememberThisIOS/dist/Remember-This-iOS-simulator-${{ steps.version.outputs.value }}.zip" \
+            apps/linux/dist/rt-linux-* \
             --title "Remember This ${{ steps.version.outputs.value }}" \
             --generate-notes
