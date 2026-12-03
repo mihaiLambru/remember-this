@@ -121,7 +121,7 @@ major version is 2. Do not infer runtime compatibility from that namespace.
 - Linux: `go vet`, `go test`, amd64/arm64 builds, binaries uploaded as an artifact.
 
 Artifacts expire after 14 days. `.github/workflows/release.yml` accepts `vX.Y.Z`
-tags and publishes the macOS zip/checksum, iOS Simulator zip and the Linux
+tags and publishes the macOS zip/checksum and the Linux
 `rt` binaries with checksums to GitHub Releases. It currently does not build or attach an Android APK.
 
 ## Manual verification still required
