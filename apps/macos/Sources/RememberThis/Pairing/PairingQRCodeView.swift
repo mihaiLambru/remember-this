@@ -1,3 +1,4 @@
+import AppKit
 import SwiftUI
 
 struct PairingQRCodeView: View {
@@ -31,7 +32,10 @@ struct PairingQRCodeView: View {
                         .foregroundStyle(.secondary)
                 }
 
-                Button("Generate New Code") { manager.createInvitation() }
+                HStack {
+                    Button("Copy pairing code") { copy(invitation.uri) }
+                    Button("Generate New Code") { manager.createInvitation() }
+                }
             } else {
                 Image(systemName: "qrcode")
                     .font(.system(size: 76))
@@ -52,5 +56,13 @@ struct PairingQRCodeView: View {
             if manager.invitation == nil { manager.createInvitation() }
         }
         .onDisappear { manager.clearInvitation() }
+    }
+
+    /// Marked concealed so that clipboard histories, ours included, skip it.
+    private func copy(_ code: String) {
+        let pasteboard = NSPasteboard.general
+        pasteboard.clearContents()
+        pasteboard.setString(code, forType: .string)
+        pasteboard.setString("", forType: .concealed)
     }
 }

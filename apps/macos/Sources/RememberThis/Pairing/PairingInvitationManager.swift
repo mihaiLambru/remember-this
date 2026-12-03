@@ -39,6 +39,7 @@ final class PairingInvitationManager: ObservableObject {
 
         invitation = PairingInvitation(
             qrImage: Self.makeQRCode(for: payload.uri),
+            uri: payload.uri,
             expiresAt: expiration,
             secret: secret
         )
@@ -119,6 +120,8 @@ final class PairingInvitationManager: ObservableObject {
 
 struct PairingInvitation {
     let qrImage: NSImage?
+    /// The QR contents as text. It carries the one-time secret.
+    let uri: String
     let expiresAt: Date
     fileprivate let secret: Data
 }

@@ -7,6 +7,11 @@ struct PasteboardContent {
     let warning: String?
 }
 
+extension NSPasteboard.PasteboardType {
+    /// The nspasteboard.org convention for secrets that must not be recorded.
+    static let concealed = NSPasteboard.PasteboardType("org.nspasteboard.ConcealedType")
+}
+
 protocol PasteboardWriting {
     func readContent() -> PasteboardContent?
     @discardableResult func write(item: ClipboardItem) -> Bool
@@ -25,6 +30,7 @@ final class SystemPasteboardClient: PasteboardWriting {
     var changeCount: Int { pasteboard.changeCount }
 
     func readContent() -> PasteboardContent? {
+        if pasteboard.types?.contains(.concealed) == true { return nil }
         let text = pasteboard.string(forType: .string) ?? ""
         var attachments: [ClipboardAttachment] = []
         var warning: String?
