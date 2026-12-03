@@ -84,3 +84,18 @@ jobs:
           path: apps/android/app/build/outputs/apk/release/app-release-unsigned.apk
           if-no-files-found: error
           retention-days: 14
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: apps/linux/go.mod
+          cache-dependency-path: apps/linux/go.sum
+      - name: Test and build the CLI
+        working-directory: apps/linux
+        run: |
+          go vet ./...
+          go test ./...
+          CGO_ENABLED=0 GOARCH=amd64 go build -trimpath -o dist/rt-linux-amd64 ./cmd/rt
+          CGO_ENABLED=0 GOARCH=arm64 go build -trimpath -o dist/rt-linux-arm64 ./cmd/rt
