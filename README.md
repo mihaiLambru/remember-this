@@ -67,6 +67,6 @@ docs/                   User and contributor documentation
 .github/workflows/      CI artifacts and tagged releases
 ```
 
-CI uploads macOS, iOS Simulator, and unsigned Android release artifacts. Tagged
-releases currently publish macOS and iOS Simulator archives only; Android is
-available from the CI artifact. See [development](docs/development.md#ci-and-release-artifacts).
+CI uploads macOS, iOS Simulator, Linux, and unsigned Android release artifacts. Tagged
+releases publish the macOS and iOS Simulator archives and the Linux `rt`
+binaries; Android is available from the CI artifact. See [development](docs/development.md#ci-and-release-artifacts).
