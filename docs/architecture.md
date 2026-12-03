@@ -11,6 +11,10 @@ for discovery, encrypted preferences for identity and pairings, and OkHttp in
 `TransferClient` for both pairing and sharing. `ShareActivity` always requires
 the user to choose a reachable paired Mac.
 
+The Go CLI in `apps/linux` speaks the same pairing and text protocol as Android.
+It skips Bonjour: the user gives an address, and the receiver listens on the
+fixed port 47653.
+
 ## Discovery and pairing
 
 Mac advertises `_rememberthis._tcp` with TXT fields `v=2`, `id`, `fp` (SPKI

@@ -1,7 +1,10 @@
 # Local discovery and transport (v2)
 
-Remember This is **LAN-only**. It has no relay, cloud service, account service,
-or remote fallback. Bonjour merely finds a possible receiver; it never grants
+Remember This connects devices directly, over the **local network or a private
+VPN**. It has no relay, cloud service, account service, or public-Internet
+fallback. The receiver listens on TCP port 47653. Phones find it through
+Bonjour; the Linux CLI is given an address by its user, which only locates the
+receiver, while trust comes from the pairing code. Bonjour merely finds a possible receiver; it never grants
 that receiver trust.
 
 ## Bonjour advertisement
@@ -15,7 +18,7 @@ The macOS menu-bar receiver owns one `NWListener` using
 | Domain | `local.` |
 | Transport | TLS 1.3 over TCP, WebSocket binary messages (`wss`) |
 | Service name | a human-readable Mac name plus a collision-safe suffix |
-| Port | assigned by the listener; never persisted by a phone |
+| Port | 47653; phones use the advertised value and do not persist it |
 | TXT `v` | protocol major version (`2`) |
 | TXT `id` | stable receiver UUID, encoded as lowercase hexadecimal |
 | TXT `fp` | base64url SHA-256 of the receiver TLS certificate SPKI |
@@ -33,7 +36,8 @@ automatic re-pair.
 Discovery can fail on guest networks, client/AP isolation, multicast-filtering
 networks, and some VPN configurations. The product state in those cases is
 `unavailable`, with the explanation that both devices must be reachable on the
-same local network. There is deliberately no Internet fallback.
+same local network. There is deliberately no public-Internet fallback. Multicast usually does not
+cross a VPN, so VPN access relies on a client that accepts an address.
 
 ## TLS and WebSocket
 

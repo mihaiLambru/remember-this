@@ -24,6 +24,7 @@ using the app for sensitive content.
 | --- | --- | --- |
 | macOS | macOS 14+ | Clipboard history, Quick Paste (`⌘⇧V`), QR invitations, local text receiver |
 | Android | Android 10+ (API 29); compile/target API 36 | QR scanning, paired-Mac discovery, user-selected text sharing |
+| Linux CLI (`rt`) | Go to build; no runtime packages | Pairs by address and pairing code, sends text over LAN or private VPN |
 | iOS | Separate Xcode project | Experimental client; not verified against the current signed transport |
 
 Share Sheet filters include images and files, but selecting those currently
@@ -52,11 +53,14 @@ For pairing, open Mac Settings → **Pair iPhone…** (the current label also se
 Android), then scan with Android's **Pair Mac** button. Both devices must be on
 the same network. See the [user guide](docs/user-guide.md) for the full flow.
 
+For Linux, see [`apps/linux`](apps/linux/README.md).
+
 ## Repository
 
 ```text
 apps/macos/             SwiftUI app, clipboard core, and Network.framework receiver
 apps/android/           Kotlin/Compose app, NSD discovery, OkHttp client
+apps/linux/             Go command-line sender (`rt`)
 apps/ios/RememberThisIOS/ Experimental iOS app and Share extension
 packages/protocol/      Shared .proto schemas and protocol design documents
 docs/                   User and contributor documentation

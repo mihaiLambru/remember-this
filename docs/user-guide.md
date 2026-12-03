@@ -51,6 +51,21 @@ The text payload check permits up to 1 MiB of UTF-8. The receiver also limits th
 entire Protobuf message to 1 MiB, so text near that limit can fail because the
 envelope and signature add overhead.
 
+## Send text from Linux
+
+`rt` sends text to the Mac over the local network or a private VPN such as
+Tailscale. See the [installation notes](../apps/linux/README.md).
+
+1. On the Mac open **Settings → Pair iPhone…** and choose **Copy pairing code**.
+   Keep the window open until pairing finishes.
+2. On Linux run `rt connect <mac-ip>` and paste the code at the hidden prompt.
+3. Send with `rt some text` or `cat file | rt`.
+
+The Mac must allow incoming connections on TCP port 47653. The code expires
+after five minutes, works once, and is kept out of clipboard history. Text you
+send **is** saved in clipboard history, unencrypted on disk. Content that other
+apps mark as concealed (such as password managers) is no longer recorded.
+
 ## Remove a pairing
 
 Tap the delete icon beside a Mac on Android to remove its local pairing record.
