@@ -68,5 +68,4 @@ docs/                   User and contributor documentation
 ```
 
 CI uploads macOS, iOS Simulator, Linux, and unsigned Android release artifacts. Tagged
-releases publish the macOS and iOS Simulator archives and the Linux `rt`
-binaries; Android is available from the CI artifact. See [development](docs/development.md#ci-and-release-artifacts).
+releases publish the macOS archive and the Linux `rt` binaries; Android is available from the CI artifact. See [development](docs/development.md#ci-and-release-artifacts).
