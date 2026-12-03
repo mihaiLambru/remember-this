@@ -2,9 +2,12 @@ import CryptoKit
 import Foundation
 import Network
 import Security
+import RememberThisCore
 import RememberThisProtocol
 
 @MainActor final class LocalReceiver: ObservableObject {
+    /// Fixed so that clients without Bonjour, such as `rt`, can connect by address.
+    private static let port: NWEndpoint.Port = 47653
     @Published private(set) var status = "Starting local receiver…"
     private var listener: NWListener?
     private let devices = PairedDeviceStore()
@@ -23,10 +26,15 @@ import RememberThisProtocol
             return protocols.contains("rememberthis.v2") && ["/v2/pair", "/v2/transfer"].contains(h["x-remember-this-path"] ?? "") ? .init(status: .accept, subprotocol: "rememberthis.v2", additionalHeaders: nil) : .init(status: .reject, subprotocol: nil, additionalHeaders: nil)
         }
         parameters.defaultProtocolStack.applicationProtocols.insert(ws, at: 0)
+        // Lets a restarted app take the port back while old connections linger.
+        parameters.allowLocalEndpointReuse = true
         do {
-            let listener = try NWListener(using: parameters, on: .any)
+            let listener = try NWListener(using: parameters, on: Self.port)
             listener.service = .init(name: Host.current().localizedName ?? "Remember This", type: "_rememberthis._tcp", domain: nil, txtRecord: BonjourTXTRecord.encode(["v":"2", "id":receiverID.uuidString.lowercased(), "fp":tlsIdentity.spkiSHA256.base64URLEncodedString(), "transport":"wss"]))
-            listener.stateUpdateHandler = { [weak self] state in Task { @MainActor in if case .ready = state { self?.status = "Available on this local network" } } }
+            listener.stateUpdateHandler = { [weak self] state in Task { @MainActor in
+                if case .ready = state { self?.status = "Available on this local network" }
+                if case .failed(let error) = state { self?.status = "Unable to start local receiver: \(error.localizedDescription)" }
+            } }
             listener.newConnectionHandler = { [weak self] c in Task { @MainActor in
                 guard let self, self.connectionLimiter.allow() else { c.cancel(); return }
                 self.begin(c, acceptPairing, signReceiver, acceptText)
@@ -38,7 +46,7 @@ import RememberThisProtocol
 
     private func begin(_ c: NWConnection, _ accept: @escaping @Sendable (RTPairingRequest)->RTPairingResult?, _ signer: @escaping @Sendable (Data)->Data, _ text: @escaping @Sendable (String)->Void) {
         c.start(queue: .main)
-        guard Self.isLANPeer(c.endpoint) else { c.cancel(); return }
+        guard case .hostPort(let host, _) = c.endpoint, PeerAddress.isAllowed(host.debugDescription) else { c.cancel(); return }
         receive(c) { [weak self] e in
             guard let self else { c.cancel(); return }
             if case .pairingRequest(let r)? = e.message, let result = accept(r), self.devices.save(.init(id: r.senderID, pairingID: result.pairingID, name: r.deviceName, publicKey: r.senderSigningPublicKey)) {
@@ -85,14 +93,6 @@ import RememberThisProtocol
         c.send(content: data, contentContext: context, isComplete: true, completion: .contentProcessed { _ in if close { DispatchQueue.main.asyncAfter(deadline: .now()+0.25) { c.cancel() } } })
     }
     private func sendReceipt(_ id: String, _ accepted: Bool, _ reason: String, _ c: NWConnection) { var r = RTTransferReceipt(); r.transferID = id; r.accepted = accepted; r.rejectionReason = reason; var e = RTEnvelope(); e.transferReceipt = r; send(e, c, close: true) }
-    private static func isLANPeer(_ endpoint: NWEndpoint) -> Bool {
-        guard case .hostPort(let host, _) = endpoint else { return false }
-        let value = host.debugDescription.lowercased()
-        if value == "localhost" || value == "::1" { return true }
-        if value.hasPrefix("10.") || value.hasPrefix("192.168.") || value.hasPrefix("fc") || value.hasPrefix("fd") || value.hasPrefix("fe80:") { return true }
-        guard value.hasPrefix("172."), let second = value.split(separator: ".").dropFirst().first.flatMap({ Int($0) }) else { return false }
-        return (16...31).contains(second)
-    }
 }
 
 private struct PairedDevice: Codable { let id, pairingID, name: String; let publicKey: Data }
