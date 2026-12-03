@@ -1,12 +1,13 @@
 # Remember This
 
-Remember This is a local clipboard-history app for macOS with an Android
-companion for sending text to a paired Mac. Devices discover each other on the
-local network; there is no account, cloud relay, or delivery queue.
+Remember This is a clipboard-history app for macOS, with an Android app and a
+Linux command-line tool (`rt`) that send text to a paired Mac. Devices connect
+directly, over the local network or a private VPN; there is no account, cloud
+relay, or delivery queue.
 
 The companion transport is under development. Pairing and signed text transfer
-are implemented, but physical end-to-end validation of the latest security
-migration is still pending. Image/file delivery and receiver-side device
+are implemented, but physical end-to-end validation is still pending, including
+between `rt` and a real Mac. Image/file delivery and receiver-side device
 revocation are not implemented. See [security status](docs/security.md) before
 using the app for sensitive content.
 
@@ -25,7 +26,7 @@ using the app for sensitive content.
 | macOS | macOS 14+ | Clipboard history, Quick Paste (`⌘⇧V`), QR invitations, local text receiver |
 | Android | Android 10+ (API 29); compile/target API 36 | QR scanning, paired-Mac discovery, user-selected text sharing |
 | Linux CLI (`rt`) | Go to build; no runtime packages | Pairs by address and pairing code, sends text over LAN or private VPN |
-| iOS | Separate Xcode project | Experimental client; not verified against the current signed transport |
+| iOS | Separate Xcode project | Placeholder: not implemented, does not currently compile |
 
 Share Sheet filters include images and files, but selecting those currently
 returns an unsupported-streaming error. The schema's 100 MiB file limit is a
@@ -61,11 +62,12 @@ For Linux, see [`apps/linux`](apps/linux/README.md).
 apps/macos/             SwiftUI app, clipboard core, and Network.framework receiver
 apps/android/           Kotlin/Compose app, NSD discovery, OkHttp client
 apps/linux/             Go command-line sender (`rt`)
-apps/ios/RememberThisIOS/ Experimental iOS app and Share extension
+apps/ios/RememberThisIOS/ Placeholder iOS project
 packages/protocol/      Shared .proto schemas and protocol design documents
 docs/                   User and contributor documentation
 .github/workflows/      CI artifacts and tagged releases
 ```
 
-CI uploads macOS, iOS Simulator, Linux, and unsigned Android release artifacts. Tagged
-releases publish the macOS archive and the Linux `rt` binaries; Android is available from the CI artifact. See [development](docs/development.md#ci-and-release-artifacts).
+CI uploads macOS, Linux, and unsigned Android release artifacts. Tagged
+releases publish the macOS archive and the Linux `rt` binaries; Android is
+available from the CI artifact. See [development](docs/development.md#ci-and-release-artifacts).

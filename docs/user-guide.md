@@ -72,7 +72,20 @@ Tap the delete icon beside a Mac on Android to remove its local pairing record.
 This does **not** revoke that phone on the Mac. Receiver-side paired-device
 management and revocation are still outstanding; see [security limitations](security.md#remaining-work).
 
-## Troubleshooting
+## Troubleshooting `rt`
+
+| Message | Checks |
+| --- | --- |
+| `cannot connect to …` | Remember This is running, the address is current, port 47653 is allowed, and this machine's address is one the Mac accepts (private ranges or 100.64.0.0/10). |
+| `the Mac closed the connection` while pairing | Keep the pairing window open, copy a new code and retry. |
+| `the Mac closed the connection` while sending | The Mac may no longer know this device: run `rt connect` again. |
+| `the Mac's identity does not match` | The address may lead to another machine. Verify it before pairing again. |
+| `invalid pairing code` | Paste the code exactly as copied; chat apps can alter quotes or add line breaks. |
+
+If Settings on the Mac shows **Unable to start local receiver**, another program
+or a second copy of the app may be using port 47653.
+
+## Troubleshooting Android
 
 | Symptom | Checks |
 | --- | --- |

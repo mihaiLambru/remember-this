@@ -1,6 +1,7 @@
 # Security and data storage
 
-This describes the current macOS/Android code, not a security certification.
+This describes the current macOS, Android and Linux CLI code, not a security
+certification.
 The hardening goal is incomplete. Latest physical pairing and signed transfer
 validation is pending; a successful build or QR unit test does not prove it.
 
@@ -21,7 +22,6 @@ validation is pending; a successful build or QR unit test does not prove it.
   24 hours. Recording must succeed before invoking the clipboard callback.
 - A global rolling limit accepts 30 connections/minute. Address-string prefix
   filtering attempts to restrict peers to private/link-local addresses.
-
 - The Linux CLI requires TLS 1.3, checks the SPKI pin during the handshake and
   verifies the Mac's signatures. It trusts the pairing code, not the address.
 - The Mac accepts `localhost`, `::1` (not IPv4 `127.0.0.1`), private-range,
@@ -68,7 +68,7 @@ not be assumed to delete Keychain records.
 - Explicit handshake/read deadlines, concurrent-connection bounds, per-peer rate
   limiting, and complete close/error cleanup are missing. Invalid requests can
   close silently. Android can wait indefinitely on unhandled close/text paths.
-- LAN filtering uses `host.debugDescription` prefixes rather than robust address
+- Peer filtering (`PeerAddress`) uses `host.debugDescription` prefixes rather than robust address
   parsing/interface binding. It excludes some local ranges and cannot establish
   same-link access. No explicit Wi-Fi/Ethernet restriction is configured.
 - Android lacks strict session message-order enforcement, receipt transfer-ID

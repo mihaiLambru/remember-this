@@ -1,7 +1,8 @@
 # Architecture
 
 The macOS SwiftUI executable starts the clipboard monitor and receiver through
-`AppCoordinator`. `RememberThisCore` owns clipboard history, models and storage.
+`AppCoordinator`. `RememberThisCore` owns clipboard history, models, storage and
+the peer-address filter (`PeerAddress`).
 `PairingInvitationManager` owns QR invitations and the Mac signing identity;
 `LocalTLSIdentity` provides the TLS identity. `LocalReceiver` uses
 Network.framework for TLS and WebSockets.
@@ -16,6 +17,9 @@ It skips Bonjour: the user gives an address, and the receiver listens on the
 fixed port 47653.
 
 ## Discovery and pairing
+
+The steps below name Android. `rt` does the same, except that it receives the
+invitation as pasted text and connects to a typed address.
 
 Mac advertises `_rememberthis._tcp` with TXT fields `v=2`, `id`, `fp` (SPKI
 SHA-256, base64url), and `transport=wss`. Android filters by version, ID and pin.
@@ -40,7 +44,7 @@ Each Share creates a new connection to `/v2/transfer`. Pairing and sharing reuse
 the same client TLS/WebSocket setup, rather than a long-lived socket.
 
 1. Android sends `SessionHello` with pairing ID and random client nonce.
-2. Mac looks up the paired phone and returns `SessionChallenge` with receiver
+2. Mac looks up the paired device and returns `SessionChallenge` with receiver
    nonce and random session ID.
 3. Android signs the serialized challenge in `SessionAuthenticate`.
 4. Mac verifies using the saved phone key and returns signed `SessionAccepted`.

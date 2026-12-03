@@ -1,8 +1,9 @@
 # Remember This for iOS
 
-This is the native iOS companion app. It supports QR pairing with a Remember
-This Mac, Bonjour discovery of paired Macs, and a Share extension that sends
-text to a reachable paired Mac.
+**Placeholder: iOS support is not implemented.** The project does not currently
+compile and is not part of releases. The rest of this page describes what the
+app is meant to do: QR pairing with a Remember This Mac, Bonjour discovery of
+paired Macs, and a Share extension that sends text to a reachable paired Mac.
 
 The app uses the local network only. It needs the Camera permission to scan a
 pairing QR code and Local Network permission to discover and connect to Macs.

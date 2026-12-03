@@ -11,6 +11,10 @@ dependency, plus its matching macOS SDK. The package targets macOS 14+. Check
 `swift --version` and `xcrun --show-sdk-path` when diagnosing toolchain issues.
 Do not force an older SDK with `SDKROOT`.
 
+`swift test` needs `XCTest`, which comes with full Xcode. With only the Command
+Line Tools it fails with `no such module 'XCTest'`; the other commands still
+work.
+
 ```sh
 cd apps/macos
 swift build --product RememberThis
@@ -22,8 +26,8 @@ open "build/Remember This.app"
 
 `build-app.sh` creates an ad-hoc signed sandboxed bundle, with network client and
 server entitlements. This is a local development build, not a notarized release.
-Quit any other Remember This builds before testing discovery so multiple
-receivers do not advertise confusing duplicate service names.
+Quit any other Remember This builds first: the receiver uses the fixed port
+47653 and advertises a Bonjour service.
 
 To create a zip and SHA-256 checksum:
 
@@ -116,13 +120,17 @@ major version is 2. Do not infer runtime compatibility from that namespace.
 
 - Protocol: `buf lint`.
 - macOS: Swift tests and the standalone unit-test executable, then application archive.
-- iOS: unsigned Simulator build and zip.
+- iOS: unsigned Simulator build of the placeholder project.
 - Android: JDK 21, `test assembleRelease`, unsigned APK upload.
 - Linux: `go vet`, `go test`, amd64/arm64 builds, binaries uploaded as an artifact.
 
 Artifacts expire after 14 days. `.github/workflows/release.yml` accepts `vX.Y.Z`
 tags and publishes the macOS zip/checksum and the Linux
-`rt` binaries with checksums to GitHub Releases. It currently does not build or attach an Android APK.
+`rt` binaries with checksums to GitHub Releases. It does not build or attach an
+Android APK or anything for iOS.
+
+Two CI jobs currently fail: `ios` (Swift compile errors in the placeholder) and
+`protocol` (`buf lint` expects the schemas under `rememberthis/protocol/v1/`).
 
 ## Manual verification still required
 
@@ -130,5 +138,6 @@ Use matching builds and a new QR after protocol changes. Verify pairing, signed
 text transfer, restart persistence, pin-change rejection, expired/used QR
 rejection, unknown phone rejection, replay rejection, oversized-frame rejection,
 and discovery after a Wi-Fi/IP change. Verify Android Ed25519 provider support on
-each supported OS/device family. Latest physical pairing/transfer confirmation
-is pending; consult [security limitations](security.md#remaining-work).
+each supported OS/device family. For `rt`, verify connect and send over both the
+local network and a VPN, and again after restarting the Mac app. Physical
+pairing/transfer confirmation is pending; consult [security limitations](security.md#remaining-work).

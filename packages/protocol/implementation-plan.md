@@ -1,5 +1,8 @@
 # Local sharing implementation plan
 
+> This is the original plan, centred on an iOS sender that is not implemented.
+> For what exists today see [local sharing](../../docs/local-sharing.md).
+
 ## Components
 
 | Component | Responsibility |

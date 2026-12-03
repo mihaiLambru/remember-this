@@ -16,8 +16,9 @@ version changes.
 - encrypted transfer of text, images, and files
 
 The schemas are Protobuf so Swift, Kotlin, Rust, and test tooling can generate
-types from one source of truth. Current macOS/Android transport major version 2
-uses Bonjour and QR-bound TLS WebSockets to the local Mac receiver. The generated
+types from one source of truth. Current transport major version 2, used by
+macOS, Android and the Linux CLI, runs over TLS WebSockets pinned by the pairing
+invitation. Android finds the Mac with Bonjour; the CLI takes an address. The generated
 namespace still contains `v1`; it does not indicate runtime compatibility.
 
 Signed pairing and text delivery use generated types. File/image offer, chunk,

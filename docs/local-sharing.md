@@ -1,81 +1,62 @@
 # Local sharing
 
-Remember This transfers content directly between your devices, over the local
-network or a private VPN. It has no cloud relay, account service, remote queue,
-or public-Internet fallback. The receiver listens on TCP port 47653, which the
-[Linux CLI](../apps/linux/README.md) connects to by address. A phone can pair
-with more than one Mac, but a transfer can only complete while the phone and
-target Mac are reachable on the same LAN.
+Remember This sends text from another device to your Mac's clipboard, directly
+over the local network or a private VPN. It has no cloud relay, account service,
+remote queue, or public-Internet fallback. A transfer completes only while both
+devices can reach each other.
 
 ## Current implementation
 
-The current milestone implements secure pairing and text delivery:
+| Sender | How it finds the Mac | How it pairs |
+| --- | --- | --- |
+| Android | Bonjour (`_rememberthis._tcp`) on the local network | Scans the QR code |
+| Linux CLI (`rt`) | An address typed by the user (LAN or private VPN) | Takes the pairing code as pasted text |
+| iOS | Not implemented; the Xcode project is a placeholder | — |
 
-- The macOS app starts a TLS 1.3 WebSocket receiver when it launches.
-- It advertises `_rememberthis._tcp` through Bonjour/DNS-SD.
-- The iOS app scans a pairing QR code, discovers the matching Mac through
-  Bonjour, and saves the pairing locally.
-- The iOS Share extension accepts text. If more than one paired Mac is
-  reachable, it asks the user which Mac should receive it.
-- The macOS receiver writes accepted text to the system clipboard.
-
-Images, files, resumable transfers, and the 100 MiB file-transfer limit are
-specified in the protocol package but are not yet implemented in the iOS Share
-extension or the macOS receiver.
+Only text is delivered. Images and files are described by the protocol schemas
+but have no sending or receiving pipeline.
 
 ## Pairing and trust
 
-1. On the Mac, open **Settings → Pair iPhone** to show a QR code.
-2. On the iPhone, choose **Scan Mac QR Code** and scan it.
-3. The iPhone validates the QR invitation, then waits for a Bonjour service
-   whose receiver ID and TLS-key fingerprint match the invitation.
-4. The phone opens an encrypted WebSocket connection and supplies the
-   one-time pairing secret.
-5. The Mac consumes that invitation and stores a paired-device record. The
-   iPhone stores the Mac record after validating the response.
+On the Mac open **Settings → Pair iPhone…** (the label is old; it serves every
+sender). The window shows a QR code and a **Copy pairing code** button, which
+copies the same invitation as text. Keep the window open until pairing finishes:
+closing it cancels the invitation.
 
-The QR invitation expires after five minutes and the pairing secret is kept in
-memory only. A QR code cannot pair a second device after a successful pairing.
+The invitation carries the Mac's signing key, the SHA-256 pin of its TLS public
+key and a one-time secret. It expires after five minutes, works once, and the
+secret is kept in memory only. Neither a Bonjour record nor a typed address is a
+trust decision: a sender connects only to a server that matches the pin.
 
 ## Transport
 
-The receiver uses `NWListener` with a TLS 1.3 pre-shared key (PSK) and
+The receiver uses `NWListener` with TLS 1.3, a self-signed certificate and
 `NWProtocolWebSocket.Options`.
 
 | Item | Value |
 | --- | --- |
+| TCP port | 47653 |
 | Bonjour service | `_rememberthis._tcp` on `local.` |
-| WebSocket subprotocol | `rememberthis.v1` |
-| Pairing route | `/v1/pair` |
-| Text-transfer route | `/v1/transfer` |
-| TXT records | `v=1`, receiver `id`, PSK-hash `fp`, `transport=wss` |
-| Text limit | 1 MiB |
+| WebSocket subprotocol | `rememberthis.v2` |
+| Pairing route | `/v2/pair` |
+| Text-transfer route | `/v2/transfer` |
+| TXT records | `v=2`, receiver `id`, certificate public-key hash `fp`, `transport=wss` |
+| Message limit | 1 MiB, including the envelope |
 
-The Bonjour record is not a trust decision. The iPhone only uses a discovered
-endpoint if its advertised receiver ID and SHA-256 PSK fingerprint match a
-previous QR pairing.
+The receiver accepts `localhost`, `::1`, private-range, link-local IPv6 and
+100.64.0.0/10 (Tailscale and similar) peers.
 
-## Local key storage
+## Key storage
 
-The Mac keeps the TLS PSK, its device ID, and paired-phone metadata in
-Keychain. On iOS, the phone identity is stored in Keychain. The complete
-pairing record is AES-GCM encrypted before it is placed in the App Group
-container used by the app and Share extension; the encryption key remains in a
-shared Keychain access group.
+See [data storage](security.md#where-data-is-stored).
 
-Release builds must be signed consistently with the same Apple Developer Team
-and keychain-access group. Ad-hoc local builds do not have a stable signing
-identity and may trigger Keychain access prompts after replacement.
+## Product states (Android)
 
-## Product states
-
-- **Reachable** — a stored pairing has a matching Bonjour advertisement.
-- **Unavailable** — the Mac is offline, the receiver is not running, local
+- **Reachable**: a stored pairing has a matching Bonjour advertisement.
+- **Unavailable**: the Mac is offline, the receiver is not running, local
   network access is denied, or multicast traffic is blocked.
-- **Secure connection failed** — the discovered receiver did not establish the
+- **Secure connection failed**: the discovered receiver did not establish the
   expected encrypted connection.
-
-There is intentionally no public-Internet fallback when a Mac is unavailable.
 
 ## Development verification
 
@@ -85,16 +66,9 @@ On macOS, build the app and verify the listener:
 cd apps/macos
 bash scripts/build-app.sh
 open -n "build/Remember This.app"
+lsof -nP -iTCP:47653 -sTCP:LISTEN
 dns-sd -B _rememberthis._tcp local.
 ```
-
-The browse command should list a Remember This service. Resolve it with
-`dns-sd -L <service-name> _rememberthis._tcp local.` to inspect its port and
-TXT records.
-
-For iOS, open `apps/ios/RememberThisIOS/RememberThisIOS.xcodeproj` in Xcode.
-Physical-device testing is required for camera permission, local-network
-permission, Bonjour discovery, Keychain sharing, and Share-extension behavior.
 
 ## Related specifications
 

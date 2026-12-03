@@ -1,5 +1,9 @@
 # Local discovery and transport (v2)
 
+> Wire rules below match the macOS receiver, Android and the Linux CLI where they
+> describe pairing and text. File transfer, deadlines and replay caches marked
+> "planned" are not implemented; see [security status](../../docs/security.md).
+
 Remember This connects devices directly, over the **local network or a private
 VPN**. It has no relay, cloud service, account service, or public-Internet
 fallback. The receiver listens on TCP port 47653. Phones find it through
@@ -17,10 +21,10 @@ The macOS menu-bar receiver owns one `NWListener` using
 | DNS-SD type | `_rememberthis._tcp` |
 | Domain | `local.` |
 | Transport | TLS 1.3 over TCP, WebSocket binary messages (`wss`) |
-| Service name | a human-readable Mac name plus a collision-safe suffix |
+| Service name | the Mac's name |
 | Port | 47653; phones use the advertised value and do not persist it |
 | TXT `v` | protocol major version (`2`) |
-| TXT `id` | stable receiver UUID, encoded as lowercase hexadecimal |
+| TXT `id` | stable receiver UUID, lowercase, with hyphens |
 | TXT `fp` | base64url SHA-256 of the receiver TLS certificate SPKI |
 
 `id` and `fp` are public discovery hints, not credentials. The receiver must
@@ -42,11 +46,12 @@ cross a VPN, so VPN access relies on a client that accepts an address.
 ## TLS and WebSocket
 
 The listener uses TLS 1.3 with a locally generated self-signed certificate and
-private key held in macOS Keychain. The QR invitation conveys its SPKI SHA-256
-pin; Bonjour advertises the same public hash. Mobile clients keep the DER
-certificate and pin and reject a certificate or key mismatch.
+private key held in macOS Keychain. The invitation conveys its SPKI SHA-256
+pin; Bonjour advertises the same public hash. Clients keep the pin and reject a
+key mismatch.
 
-The WebSocket path is `/v2/pair` for the one-time pairing exchange and
+The WebSocket subprotocol is `rememberthis.v2`, and clients also send the path in
+an `X-Remember-This-Path` header. The path is `/v2/pair` for the one-time pairing exchange and
 `/v2/transfer` for normal transfers. It accepts binary Protobuf envelopes only;
 reject text frames, compression, and frames above 1 MiB. File bodies use a
 separate binary chunk frame described below.
@@ -61,7 +66,7 @@ Each app has a long-lived Ed25519 signing key generated locally for protocol
 authentication. The Mac also keeps its TLS private key in Keychain; its public
 certificate pin is conveyed to a phone only through the on-screen QR invitation.
 
-The QR payload is deterministic `PairingInvitation` Protobuf encoding, base64url
+The invitation (shown as a QR code, or copied as text) is deterministic `PairingInvitation` Protobuf encoding, base64url
 without padding inside `rememberthis://pair?d=...`. It is shown only while the
 receiver has an in-memory pairing record. The 32-byte secret is generated with
 `SecRandomCopyBytes`, expires after 5 minutes, and is deleted after its first
@@ -74,16 +79,13 @@ written to disk or logs.
    advertised certificate pin against the QR pin, then opens `wss://endpoint/v2/pair`
    using TLS 1.3 certificate pinning before sending a frame.
 3. It generates a random 32-byte request ID and nonce and sends
-   `PairingRequest`. Its Ed25519 signature covers the UTF-8 domain separator
-   `remember-this/pair-request/v1` followed by deterministic Protobuf bytes of
-   every request field except `signature`.
+   `PairingRequest`. Its Ed25519 signature covers the deterministic Protobuf
+   bytes of every request field except `signature`.
 4. The Mac verifies the secret and expiry, field bounds, request signature, and
-   that the request ID has never been used. It atomically consumes the
-   invitation, saves the iPhone public key and metadata, then returns a signed
-   `PairingResult`; its signature uses the same scheme with domain separator
-   `remember-this/pair-result/v1`.
-5. The iPhone verifies the receiver identity and signature against the QR key,
-   then stores the receiver ID, signing key, TLS certificate pin/DER, name, and pairing ID.
+   consumes the invitation, saves the sender's public key and metadata, then returns a signed
+   `PairingResult`, signed the same way.
+5. The sender verifies the receiver identity and signature against the QR key,
+   then stores the receiver ID, signing key, TLS certificate pin, name, and pairing ID.
 
 If any step fails, neither side creates a usable pairing. A partially written
 record must be deleted. Scanning an expired or used QR requires showing a new
@@ -96,27 +98,31 @@ After TLS pinning, a peer must complete this exchange before any transfer:
 1. Client sends `SessionHello` with its pairing ID and a fresh 32-byte nonce.
 2. Receiver responds with `SessionChallenge`, including a fresh 32-byte nonce
    and a random session ID.
-3. Client sends `SessionAuthenticate`, an Ed25519 signature over UTF-8 domain
-   separator `remember-this/session-client/v1`, then session ID, client nonce,
-   receiver nonce, and pairing ID in that exact order.
-4. Receiver verifies the signature using the stored paired-phone key and sends
-   `SessionAccepted` signed with `remember-this/session-receiver/v1` followed
-   by the same four values in the same order.
+3. Client sends `SessionAuthenticate`: the session ID and an Ed25519 signature
+   over the serialized `SessionChallenge`.
+4. Receiver verifies the signature using the stored sender key and sends
+   `SessionAccepted`, signed over the message with `signature` cleared.
 
-Nonces and session IDs are single-use in memory. Each side enforces a 30-second
-handshake deadline and closes on invalid, duplicate, out-of-order, or unexpected
-messages. Application authorization derives only from the stored pairing ID and
-key, never from Bonjour name, IP address, or a claimed device name.
+No domain separators are used. A 30-second handshake deadline and a single-use
+cache for nonces are planned. Application authorization derives only from the
+stored pairing ID and key, never from Bonjour name, IP address, or a claimed
+device name.
 
 ## Transfer frames
 
-After `SessionAccepted`, the iPhone sends `TransferOffer`. The receiver checks
+Text, implemented: after `SessionAccepted` the sender sends one
+`TransferPayload` (no offer), signed with `signature` cleared and bound to the
+session ID. The receiver replies with `TransferReceipt` and rejects a repeated
+transfer ID for 24 hours.
+
+Images and files, planned: the sender sends `TransferOffer`. The receiver checks
 pairing authorization, supported kind, MIME type, filename sanitization, and
 `byte_count <= 104857600` (100 MiB) before replying with `TransferDecision`.
 Only an accepted offer may send content.
 
-- Text: one `TransferPayload` Protobuf message, UTF-8, at most 1 MiB.
-- Image/file: binary chunks; the final SHA-256 must match the offer.
+Text is UTF-8 and the whole envelope is at most 1 MiB. For images and files:
+
+- Content: binary chunks; the final SHA-256 must match the offer.
 
 Each chunk is a binary WebSocket frame: `RTCH` (4 bytes), version (1 byte),
 transfer UUID (16 bytes), zero-based chunk index (8-byte big-endian), then up
@@ -128,5 +134,5 @@ hash mismatch, or rejection. It atomically moves an accepted file to
 images are written to `NSPasteboard` only after successful integrity validation.
 The receiver returns `TransferReceipt`.
 
-Duplicate transfer IDs are idempotent for 24 hours: return the original receipt
-without applying clipboard or filesystem side effects again.
+Planned: duplicate transfer IDs are idempotent for 24 hours, returning the
+original receipt without applying clipboard or filesystem side effects again.
