@@ -4,18 +4,29 @@ import CoreImage
 import CryptoKit
 import Foundation
 import Security
+import RememberThisProtocol
 
 @MainActor
 final class PairingInvitationManager: ObservableObject {
     @Published private(set) var invitation: PairingInvitation?
+    @Published private(set) var receiverStatus = "Local receiver not started"
 
     private let keychain = PairingKeychain()
+    private let tlsIdentity = LocalTLSIdentity.shared
+    private let receiver = LocalReceiver()
     private var expiryTimer: Timer?
+    private var receiverStatusObserver: AnyCancellable?
+
+    init() {
+        receiverStatusObserver = receiver.$status.sink { [weak self] status in
+            self?.receiverStatus = status
+        }
+    }
 
     func createInvitation() {
         let receiverID = keychain.loadOrCreateDeviceID()
         let signingPublicKey = keychain.loadOrCreateSigningPublicKey()
-        let tlsPin = keychain.loadOrCreateTLSPin()
+        let tlsPin = tlsIdentity.spkiSHA256
         let secret = Self.randomBytes(count: 32)
         let expiration = Date().addingTimeInterval(5 * 60)
         let payload = PairingInvitationPayload(
@@ -28,9 +39,25 @@ final class PairingInvitationManager: ObservableObject {
 
         invitation = PairingInvitation(
             qrImage: Self.makeQRCode(for: payload.uri),
-            expiresAt: expiration
+            expiresAt: expiration,
+            secret: secret
         )
         scheduleExpiry(at: expiration)
+    }
+
+    func startReceiver(onTextReceived: @escaping @Sendable (String) -> Void) {
+        let receiverID = keychain.loadOrCreateDeviceID()
+        receiver.start(
+            receiverID: receiverID,
+            tlsIdentity: tlsIdentity,
+            acceptPairing: { [weak self] request in
+                MainActor.assumeIsolated { self?.accept(request) }
+            },
+            signReceiver: { [weak self] data in
+                MainActor.assumeIsolated { self?.keychain.sign(data) ?? Data() }
+            },
+            acceptText: onTextReceived
+        )
     }
 
     func clearInvitation() {
@@ -46,6 +73,29 @@ final class PairingInvitationManager: ObservableObject {
                 self?.invitation = nil
             }
         }
+    }
+
+    private func accept(_ request: RTPairingRequest) -> RTPairingResult? {
+        guard let invitation,
+              invitation.expiresAt > Date(),
+              request.receiverID == keychain.loadOrCreateDeviceID().uuidString.lowercased(),
+              request.pairingSecret == invitation.secret,
+              request.requestID.count == 32, request.nonce.count == 32,
+              UUID(uuidString: request.senderID) != nil,
+              request.senderSigningPublicKey.count == 32,
+              !request.deviceName.isEmpty, request.deviceName.count <= 64,
+              (try? Curve25519.Signing.PublicKey(rawRepresentation: request.senderSigningPublicKey).isValidSignature(request.signature, for: request.clearingSignature().serializedData())) == true else { return nil }
+        clearInvitation()
+        var result = RTPairingResult()
+        result.requestID = request.requestID
+        result.pairingID = UUID().uuidString.lowercased()
+        result.receiverID = keychain.loadOrCreateDeviceID().uuidString.lowercased()
+        result.deviceName = Host.current().localizedName ?? "This Mac"
+        result.receiverSigningPublicKey = keychain.loadOrCreateSigningPublicKey()
+        result.receiverTlsSpkiSha256 = tlsIdentity.spkiSHA256
+        result.nonce = Self.randomBytes(count: 32)
+        result.signature = keychain.sign(try! result.clearingSignature().serializedData())
+        return result
     }
 
     private static func makeQRCode(for string: String) -> NSImage? {
@@ -70,6 +120,7 @@ final class PairingInvitationManager: ObservableObject {
 struct PairingInvitation {
     let qrImage: NSImage?
     let expiresAt: Date
+    fileprivate let secret: Data
 }
 
 private struct PairingInvitationPayload {
@@ -88,7 +139,7 @@ private struct PairingInvitationPayload {
     // generated Protobuf target in this early macOS package.
     private func protobufData() -> Data {
         var data = Data()
-        data.appendVarintField(number: 1, value: 1)
+        data.appendVarintField(number: 1, value: 2)
         data.appendLengthDelimitedField(number: 2, value: Data(receiverID.uuidString.lowercased().utf8))
         data.appendLengthDelimitedField(number: 3, value: signingPublicKey)
         data.appendLengthDelimitedField(number: 4, value: tlsSPKISHA256)
@@ -119,16 +170,11 @@ private final class PairingKeychain {
         return privateKey.publicKey.rawRepresentation
     }
 
-    // The receiver's TLS listener is the next implementation milestone. Keeping
-    // its advertised pin in Keychain now gives the QR invitation a stable field
-    // and avoids ever placing key material in UserDefaults or the QR image.
-    func loadOrCreateTLSPin() -> Data {
-        if let pin = read(account: "tls-spki-sha256"), pin.count == 32 { return pin }
-        var bytes = [UInt8](repeating: 0, count: 32)
-        precondition(SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess)
-        let pin = Data(bytes)
-        save(pin, account: "tls-spki-sha256")
-        return pin
+    func sign(_ data: Data) -> Data {
+        let raw: Data
+        if let existing = read(account: "ed25519-private-key") { raw = existing }
+        else { _ = loadOrCreateSigningPublicKey(); raw = read(account: "ed25519-private-key")! }
+        return try! Curve25519.Signing.PrivateKey(rawRepresentation: raw).signature(for: data)
     }
 
     private func read(account: String) -> Data? {
@@ -167,6 +213,13 @@ private final class PairingKeychain {
     }
 }
 
+private extension RTPairingRequest {
+    func clearingSignature() -> RTPairingRequest { var value = self; value.signature = Data(); return value }
+}
+private extension RTPairingResult {
+    func clearingSignature() -> RTPairingResult { var value = self; value.signature = Data(); return value }
+}
+
 private extension Data {
     mutating func appendVarintField(number: UInt64, value: UInt64) {
         appendVarint((number << 3) | 0)
@@ -193,5 +246,10 @@ private extension Data {
             .replacingOccurrences(of: "+", with: "-")
             .replacingOccurrences(of: "/", with: "_")
             .replacingOccurrences(of: "=", with: "")
+    }
+
+    init?(base64URLEncoded value: String) {
+        let normalized = value.replacingOccurrences(of: "-", with: "+").replacingOccurrences(of: "_", with: "/")
+        self.init(base64Encoded: normalized + String(repeating: "=", count: (4 - normalized.count % 4) % 4))
     }
 }

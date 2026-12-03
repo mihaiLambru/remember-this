@@ -22,6 +22,14 @@
     <string>$(CURRENT_PROJECT_VERSION)</string>
     <key>UILaunchScreen</key>
     <dict/>
+    <key>NSCameraUsageDescription</key>
+    <string>Remember This uses the camera to scan a Mac pairing code.</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Remember This finds your paired Macs and securely sends shared content on your local network.</string>
+    <key>NSBonjourServices</key>
+    <array>
+        <string>_rememberthis._tcp</string>
+    </array>
     <key>UISupportedInterfaceOrientations</key>
     <array>
         <string>UIInterfaceOrientationPortrait</string>

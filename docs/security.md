@@ -1,0 +1,83 @@
+# Security and data storage
+
+This describes the current macOS/Android code, not a security certification.
+The hardening goal is incomplete. Latest physical pairing and signed transfer
+validation is pending; a successful build or QR unit test does not prove it.
+
+## Implemented controls
+
+- Mac requires TLS 1.3. Android checks SHA-256 of certificate `publicKey.encoded`
+  (SPKI) against the QR/stored pin. Mac extracts SPKI through OpenSSL.
+- Android bypasses hostname matching because Bonjour resolves a LAN address;
+  authentication depends on the explicit pin check.
+- QR pairing uses a random 32-byte, five-minute, one-use secret. Requests and
+  results carry Ed25519 signatures; Android verifies the Mac using the QR key.
+- Each text session uses fresh nonces and a session ID. Mac verifies phone
+  authentication with the pairing's saved key; Android checks signed acceptance.
+  Text payloads contain the session ID and a phone signature.
+- Mac requires binary WebSocket metadata, decodes Protobuf, and caps messages at
+  1 MiB, including overhead.
+- Transfer IDs are recorded by pairing in Keychain and duplicates rejected for
+  24 hours. Recording must succeed before invoking the clipboard callback.
+- A global rolling limit accepts 30 connections/minute. Address-string prefix
+  filtering attempts to restrict peers to private/link-local addresses.
+
+## Where data is stored
+
+| Data | Storage |
+| --- | --- |
+| Mac clipboard history | `RememberThis/clipboard-history.json` under the app's Application Support directory; atomic JSON writes, no application-level encryption |
+| Mac clipboard attachments | App-controlled Application Support storage, separate from the unimplemented network Incoming feature |
+| Mac signing key and device ID | Keychain service `com.rememberthis.app.pairing` |
+| Mac TLS identity | Exportable RSA-2048 private key/certificate in PKCS#12; archive/password stored separately in Keychain service `com.rememberthis.app.transport.v2.rsa` |
+| Mac paired phones | Keychain service `com.rememberthis.app.paired-devices.v4` |
+| Mac transfer IDs/timestamps | Keychain service `com.rememberthis.app.transfer-receipts.v1` |
+| Android identity | Ed25519 PKCS#8 key and device UUID in encrypted preferences `remember-this-device-identity-v2`, protected by an Android Keystore AES-256-GCM master key |
+| Android paired Macs | Encrypted preferences `remember-this-pairings` protected by a Keystore master key; app backup disabled |
+| QR secret | Mac memory and the invitation QR; not a durable pairing credential |
+
+Android's Ed25519 key is a software key encrypted by Keystore, not a
+non-exportable hardware Ed25519 key. Provider availability must be tested across
+the Android 10+ device/OS range.
+
+Mac TLS generation invokes `/usr/bin/openssl`, writes an unencrypted temporary
+PEM key, then deletes the temporary directory. Explicit restrictive permissions
+are not currently set. It does not use a non-exportable `SecKey` identity.
+
+## Migration and removal
+
+Android clears old pairings on initialization with protocol marker 2. Mac deletes
+legacy Keychain pairing services and reads v4 records. Old interim UserDefaults
+pairing data is not actively cleared. Re-pair after the security migration.
+
+Android's delete button removes local trust only; it does not revoke the phone
+on Mac. Clearing clipboard history does not remove identities or pairings.
+Clearing Android app data requires re-pairing. Deleting the Mac bundle should
+not be assumed to delete Keychain records.
+
+## Remaining work
+
+- Explicit handshake/read deadlines, concurrent-connection bounds, per-peer rate
+  limiting, and complete close/error cleanup are missing. Invalid requests can
+  close silently. Android can wait indefinitely on unhandled close/text paths.
+- LAN filtering uses `host.debugDescription` prefixes rather than robust address
+  parsing/interface binding. It excludes some local ranges and cannot establish
+  same-link access. No explicit Wi-Fi/Ethernet restriction is configured.
+- Android lacks strict session message-order enforcement, receipt transfer-ID
+  correlation, and incoming message-size checks before decoding.
+- Actual HTTP paths are not independently enforced. Duplicate header names can
+  fail Swift dictionary creation. Strict unknown-field/canonical validation is
+  absent.
+- File/image delivery is rejected by the UI. Chunk ordering, the schema's 256 KiB
+  chunk rule and 100 MiB transfer ceiling are not enforced by a file receiver;
+  comments in `.proto` files do not enforce limits.
+- Receiver-side revocation and active-session invalidation are missing.
+- Receipts are recorded before an asynchronous clipboard update. A crash can
+  reject a retry without applying text; success is not durable proof that the
+  clipboard changed. The receipt list is not capacity-bounded within 24 hours.
+- Keychain read errors are treated as missing records. Storage failure handling,
+  secure TLS-key creation, cross-language signing fixtures, adversarial tests,
+  hardware persistence tests, and a complete security review remain outstanding.
+
+Avoid including QR values, private keys, pairing records or clipboard contents
+in diagnostics and bug reports.

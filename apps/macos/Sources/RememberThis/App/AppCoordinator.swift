@@ -32,6 +32,13 @@ final class AppCoordinator: ObservableObject {
             }
         }
         monitor?.start()
+        pairingInvitationManager.startReceiver { [weak self] text in
+            Task { @MainActor in
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(text, forType: .string)
+                self?.monitor?.checkForChange()
+            }
+        }
         let status = shortcut.start { [weak self] in
             self?.showQuickPaste()
         }

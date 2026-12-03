@@ -16,8 +16,15 @@ version changes.
 - encrypted transfer of text, images, and files
 
 The schemas are Protobuf so Swift, Kotlin, Rust, and test tooling can generate
-types from one source of truth. Version 1 uses Bonjour discovery plus pinned TLS
-WebSockets and has no server component.
+types from one source of truth. Current macOS/Android transport major version 2
+uses Bonjour and QR-bound TLS WebSockets to the local Mac receiver. The generated
+namespace still contains `v1`; it does not indicate runtime compatibility.
+
+Signed pairing and text delivery use generated types. File/image offer, chunk,
+and completion messages are schema-only today. The linked specifications include
+target requirements that are not all implemented. See the
+[current architecture](../../docs/architecture.md) and
+[security status](../../docs/security.md) for actual behavior and gaps.
 
 - [Discovery, transport, pairing, and transfer rules](discovery.md)
 - [Security and threat model](security.md)

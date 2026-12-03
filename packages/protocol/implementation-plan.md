@@ -55,7 +55,7 @@ connection rejected) without exposing security-sensitive diagnostics.
 | Phone paired with several Macs | Each has distinct ID/pin; Share extension lists only currently reachable targets. |
 | IP/port/Wi-Fi change on same LAN | Bonjour rediscovery finds the stored trusted identity; no endpoint is persisted. |
 | Guest network/client isolation/VPN | Clear `unavailable` state; no Internet fallback or content leak. |
-| Rogue Bonjour service / wrong certificate | No content leaves the iPhone; pin failure is visible as secure-connection failure. |
+| Rogue Bonjour service / wrong TLS key | No content leaves the iPhone; secure-connection failure is visible. |
 | Replayed requests/sessions/transfers | Pair/session rejected; a duplicate transfer causes no second clipboard/file side effect. |
 | Text/image delivery | Hash/size verified, then exactly one `NSPasteboard` write and receipt. |
 | Files at 99 MiB, 100 MiB, 100 MiB + 1 byte | First two accepted if valid; over-limit offer/stream rejected and temp data removed. |

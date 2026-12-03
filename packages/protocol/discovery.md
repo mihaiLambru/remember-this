@@ -1,4 +1,4 @@
-# Local discovery and transport (v1)
+# Local discovery and transport (v2)
 
 Remember This is **LAN-only**. It has no relay, cloud service, account service,
 or remote fallback. Bonjour merely finds a possible receiver; it never grants
@@ -16,7 +16,7 @@ The macOS menu-bar receiver owns one `NWListener` using
 | Transport | TLS 1.3 over TCP, WebSocket binary messages (`wss`) |
 | Service name | a human-readable Mac name plus a collision-safe suffix |
 | Port | assigned by the listener; never persisted by a phone |
-| TXT `v` | protocol major version (`1`) |
+| TXT `v` | protocol major version (`2`) |
 | TXT `id` | stable receiver UUID, encoded as lowercase hexadecimal |
 | TXT `fp` | base64url SHA-256 of the receiver TLS certificate SPKI |
 
@@ -24,10 +24,10 @@ The macOS menu-bar receiver owns one `NWListener` using
 withdraw the advertisement when stopped. It must not advertise a pairing secret,
 key material, a full device roster, file details, or a routable address in TXT.
 
-On iOS, `NWBrowser` searches `_rememberthis._tcp` on `.local`. A sender only
+On mobile, DNS-SD searches `_rememberthis._tcp` on `.local`. A sender only
 offers an endpoint for a stored pairing when its TXT `id` and `fp` match that
-pairing. It still validates the certificate pin during TLS setup. A changed
-address or port is normal; a changed fingerprint is a security failure, not an
+pairing, then pins the stored TLS certificate during TLS setup. A changed address
+or port is normal; a changed fingerprint is a security failure, not an
 automatic re-pair.
 
 Discovery can fail on guest networks, client/AP isolation, multicast-filtering
@@ -37,14 +37,13 @@ same local network. There is deliberately no Internet fallback.
 
 ## TLS and WebSocket
 
-The listener uses a locally generated, self-signed TLS certificate. The
-certificate private key stays in macOS Keychain. iOS accepts it only when its
-SPKI SHA-256 pin equals the fingerprint saved in a completed QR pairing. Use
-TLS 1.3 and reject invalid chains, hostname-only trust, TLS versions below 1.3,
-and certificate-pin changes.
+The listener uses TLS 1.3 with a locally generated self-signed certificate and
+private key held in macOS Keychain. The QR invitation conveys its SPKI SHA-256
+pin; Bonjour advertises the same public hash. Mobile clients keep the DER
+certificate and pin and reject a certificate or key mismatch.
 
-The WebSocket path is `/v1/pair` for the one-time pairing exchange and
-`/v1/session` for normal transfers. It accepts binary Protobuf envelopes only;
+The WebSocket path is `/v2/pair` for the one-time pairing exchange and
+`/v2/transfer` for normal transfers. It accepts binary Protobuf envelopes only;
 reject text frames, compression, and frames above 1 MiB. File bodies use a
 separate binary chunk frame described below.
 
@@ -54,9 +53,9 @@ receive content.
 
 ## Pairing protocol
 
-Each app has two long-lived per-device identities generated locally: an Ed25519
-signing key for protocol authentication, and a TLS certificate/key pair for the
-Mac receiver.
+Each app has a long-lived Ed25519 signing key generated locally for protocol
+authentication. The Mac also keeps its TLS private key in Keychain; its public
+certificate pin is conveyed to a phone only through the on-screen QR invitation.
 
 The QR payload is deterministic `PairingInvitation` Protobuf encoding, base64url
 without padding inside `rememberthis://pair?d=...`. It is shown only while the
@@ -65,10 +64,11 @@ receiver has an in-memory pairing record. The 32-byte secret is generated with
 successful use, expiry, receiver restart, or explicit cancel. It is never
 written to disk or logs.
 
-1. The iPhone scans and validates the invitation: version 1, UUID, exact field
+1. The phone scans and validates the invitation: version 2, UUID, exact field
    lengths, unexpired time, and a 32-byte secret.
-2. It browses Bonjour until it finds the advertised receiver ID, then opens
-   `wss://endpoint/v1/pair`, pinning the QR fingerprint before sending a frame.
+2. It browses Bonjour until it finds the advertised receiver ID, verifies the
+   advertised certificate pin against the QR pin, then opens `wss://endpoint/v2/pair`
+   using TLS 1.3 certificate pinning before sending a frame.
 3. It generates a random 32-byte request ID and nonce and sends
    `PairingRequest`. Its Ed25519 signature covers the UTF-8 domain separator
    `remember-this/pair-request/v1` followed by deterministic Protobuf bytes of
@@ -79,7 +79,7 @@ written to disk or logs.
    `PairingResult`; its signature uses the same scheme with domain separator
    `remember-this/pair-result/v1`.
 5. The iPhone verifies the receiver identity and signature against the QR key,
-   then stores the receiver ID, signing key, TLS SPKI pin, name, and pairing ID.
+   then stores the receiver ID, signing key, TLS certificate pin/DER, name, and pairing ID.
 
 If any step fails, neither side creates a usable pairing. A partially written
 record must be deleted. Scanning an expired or used QR requires showing a new

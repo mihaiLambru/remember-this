@@ -42,6 +42,9 @@ struct SettingsView: View {
                 Text("Pair an iPhone on your local network to share content with this Mac.")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
+                Text(pairingInvitationManager.receiverStatus)
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
                 Button("Pair iPhone…") {
                     isShowingPairingQRCode = true
                 }

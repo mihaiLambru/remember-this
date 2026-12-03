@@ -11,7 +11,7 @@ message PairingInvitation {
   uint32 protocol_major_version = 1;
   string receiver_id = 2; // Canonical UUID.
   bytes receiver_signing_public_key = 3; // Ed25519, exactly 32 bytes.
-  bytes receiver_tls_spki_sha256 = 4; // exactly 32 bytes.
+  bytes receiver_tls_spki_sha256 = 4; // SHA-256 of receiver TLS certificate SPKI, exactly 32 bytes.
   bytes pairing_secret = 5; // random, exactly 32 bytes, one-time.
   uint64 expires_at_unix_seconds = 6;
 }
@@ -33,7 +33,7 @@ message PairingResult {
   string receiver_id = 3;
   string device_name = 4;
   bytes receiver_signing_public_key = 5;
-  bytes receiver_tls_spki_sha256 = 6;
+  bytes receiver_tls_spki_sha256 = 6; // SHA-256 of receiver TLS certificate SPKI, exactly 32 bytes.
   bytes nonce = 7;
   bytes signature = 8; // Ed25519 over deterministic fields 1..7.
 }

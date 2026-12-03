@@ -65,3 +65,22 @@ jobs:
           path: apps/ios/RememberThisIOS/dist/Remember-This-iOS-simulator.zip
           if-no-files-found: error
           retention-days: 14
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Set up JDK
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Build and test Android app
+        working-directory: apps/android
+        run: ./gradlew --no-daemon test assembleRelease
+      - name: Upload Android APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: Remember-This-Android
+          path: apps/android/app/build/outputs/apk/release/app-release-unsigned.apk
+          if-no-files-found: error
+          retention-days: 14

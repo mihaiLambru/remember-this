@@ -2,9 +2,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-if [ -z "${SDKROOT:-}" ] && [ -d /Library/Developer/CommandLineTools/SDKs/MacOSX15.4.sdk ]; then
-  export SDKROOT=/Library/Developer/CommandLineTools/SDKs/MacOSX15.4.sdk
-fi
+# Do not force an older Command Line Tools SDK: SwiftPM dependencies such as
+# SwiftProtobuf must be compiled against the SDK chosen by the active Swift
+# toolchain.
 export CLANG_MODULE_CACHE_PATH="${CLANG_MODULE_CACHE_PATH:-$PWD/.build/module-cache}"
 
 swift build --product RememberThis

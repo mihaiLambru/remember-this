@@ -7,3 +7,22 @@ apps/ios/**/build/
 apps/ios/**/dist/
 *.xcuserstate
 xcuserdata/
+
+# Local credentials and signing material
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.mobileprovision
+*.keystore
+
+# Android
+.gradle/
+apps/android/**/build/
+local.properties
+*.apk
+*.aab
+.idea/
