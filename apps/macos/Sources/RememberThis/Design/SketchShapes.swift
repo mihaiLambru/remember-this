@@ -39,7 +39,9 @@ struct Doodle: Shape {
         switch kind {
         case .clipboard:
             path.sketch([(7, 5.1), (4.7, 5.3), (4.4, 21.3), (19.4, 21.6), (19.7, 5), (17.2, 5.1)])
-            path.sketch([(8.6, 7), (8.4, 3.9), (10, 3.6), (11.9, 1.2), (14, 3.6), (15.7, 3.8), (15.5, 7)], closed: true)
+            path.sketch([(8.6, 7), (8.4, 3.9), (10, 3.6)])
+            path.addCurve(to: CGPoint(x: 14, y: 3.6), control1: CGPoint(x: 10.2, y: 0.9), control2: CGPoint(x: 13.8, y: 0.8))
+            path.addLines([CGPoint(x: 14, y: 3.6), CGPoint(x: 15.7, y: 3.8), CGPoint(x: 15.5, y: 7), CGPoint(x: 8.6, y: 7)])
             path.sketch([(8, 11.2), (16, 10.9)])
             path.sketch([(7.9, 14.6), (16.1, 14.7)])
             path.sketch([(8, 18), (12.9, 17.8)])
@@ -93,7 +95,7 @@ struct DoodleIcon: View {
 
     var body: some View {
         Doodle(kind: kind)
-            .stroke(style: StrokeStyle(lineWidth: max(1.2, size / 16), lineCap: .round, lineJoin: .round))
+            .stroke(style: StrokeStyle(lineWidth: min(max(1.3, size / 16), 2.5), lineCap: .round, lineJoin: .round))
             .frame(width: size, height: size)
             .accessibilityHidden(true)
     }

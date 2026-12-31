@@ -1,0 +1,8 @@
+<!-- Ruled paper from packages/design/app-icon.svg, extended to the full adaptive icon. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#FBF7EC" android:pathData="M0,0H108V108H0Z" />
+    <path android:strokeColor="#C9DCEB" android:strokeWidth="0.7"
+        android:pathData="M0,13H108M0,23H108M0,33H108M0,43H108M0,53H108M0,63H108M0,73H108M0,83H108M0,93H108" />
+    <path android:strokeColor="#E58B8B" android:strokeWidth="0.9" android:pathData="M28,0V108" />
+</vector>

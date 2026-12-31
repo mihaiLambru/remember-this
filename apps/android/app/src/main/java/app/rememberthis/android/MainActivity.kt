@@ -6,18 +6,18 @@ import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.QrCodeScanner
-import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
@@ -32,7 +32,7 @@ class MainActivity : ComponentActivity() {
     private val pairingPermissions = registerForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { grants ->
         if (grants[Manifest.permission.CAMERA] == true) model.openScanner() else model.message("Camera permission is needed to scan a pairing code.")
     }
-    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); model.initialize(applicationContext)
+    override fun onCreate(savedInstanceState: Bundle?) { super.onCreate(savedInstanceState); enableEdgeToEdge(); model.initialize(applicationContext)
         setContent { RememberThisTheme { MainScreen(model, {
             val permissions = buildList { add(Manifest.permission.CAMERA); if (android.os.Build.VERSION.SDK_INT >= 33) add(Manifest.permission.NEARBY_WIFI_DEVICES) }
             if (permissions.all { checkSelfPermission(it) == PackageManager.PERMISSION_GRANTED }) model.openScanner() else pairingPermissions.launch(permissions.toTypedArray())
@@ -75,36 +75,63 @@ class RememberThisViewModel : ViewModel() {
     fun dismissMessage() { _notice.value = null }
 }
 
-@Composable fun RememberThisTheme(content: @Composable () -> Unit) { MaterialTheme(colorScheme = lightColorScheme(), content = content) }
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable private fun MainScreen(model: RememberThisViewModel, scan: () -> Unit) {
     val macs by model.macs.collectAsState(); val targets by model.reachable.collectAsState(); val status by model.status.collectAsState(); val scanner by model.scannerOpen.collectAsState(); val notice by model.notice.collectAsState()
-    Scaffold(topBar = { TopAppBar(title = { Text("Remember This") }) }, floatingActionButton = { ExtendedFloatingActionButton(onClick = scan, icon = { Icon(Icons.Outlined.QrCodeScanner, null) }, text = { Text("Pair Mac") }) }) { padding ->
-        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PaddingValues(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            item { ElevatedCard { Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) { Text("Local network", style = MaterialTheme.typography.titleMedium); Spacer(Modifier.weight(1f)); Text(status, style = MaterialTheme.typography.bodySmall) } } }
-            item { Text("Paired Macs", style = MaterialTheme.typography.titleMedium) }
-            if (macs.isEmpty()) item { Text("No paired Macs yet. On the Mac, choose Settings → Pair phone, then scan its QR code.", style = MaterialTheme.typography.bodyMedium) }
+    MainContent(macs, targets, status, onScan = scan, onRemove = model::remove, onPair = model::pair)
+    if (scanner) QrScanSheet(onResult = model::codeScanned, onDismiss = model::scannerClosed)
+    notice?.let { NotebookDialog(it, title = "Remember This", button = "OK", onDismiss = model::dismissMessage) }
+}
+
+@Composable internal fun MainContent(
+    macs: List<PairedMac>, targets: List<ReachableMac>, status: String,
+    onScan: () -> Unit, onRemove: (PairedMac) -> Unit, onPair: (ReachableMac) -> Unit
+) {
+    val palette = LocalNotebook.current
+    Scaffold(
+        modifier = Modifier.notebookPage(palette),
+        containerColor = Color.Transparent,
+        contentColor = palette.ink,
+        topBar = { NotebookTopBar("Remember This") },
+        floatingActionButton = { SketchButton("Pair Mac", icon = painterResource(R.drawable.doodle_scan), onClick = onScan) }
+    ) { padding ->
+        LazyColumn(Modifier.padding(padding).fillMaxSize(), contentPadding = PagePadding, verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            item {
+                Column {
+                    Text("Local network", style = MaterialTheme.typography.headlineSmall)
+                    Text(status, style = MaterialTheme.typography.bodySmall, color = palette.softInk)
+                }
+            }
+            item { NotebookHeading("Paired Macs") }
+            if (macs.isEmpty()) item { NotebookEmptyState("No paired Macs yet. On the Mac, choose Settings → Pair phone, then scan its QR code.") }
             items(macs, key = { it.id }) { mac ->
                 val isReachable = targets.any { it.mac.id == mac.id && it.mac.pairingId == mac.pairingId }
-                ElevatedCard {
-                    Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                SketchCard(seed = mac.id.hashCode()) {
+                    Row(Modifier.padding(start = 16.dp, top = 12.dp, end = 6.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
                         Column(Modifier.weight(1f)) {
                             Text(mac.name)
                             Text(
                                 if (isReachable) "Available on this local network" else "Unavailable until discovered on this network",
-                                style = MaterialTheme.typography.bodySmall
+                                style = MaterialTheme.typography.bodySmall,
+                                color = if (isReachable) palette.pen else palette.softInk
                             )
                         }
-                        IconButton(onClick = { model.remove(mac) }) { Icon(Icons.Outlined.Delete, "Unpair ${mac.name}") }
+                        IconButton(onClick = { onRemove(mac) }) { Icon(painterResource(R.drawable.doodle_trash), "Unpair ${mac.name}", tint = palette.redPen) }
                     }
                 }
             }
             if (targets.any { it.mac.pairingId.isEmpty() }) {
-                item { Text("Mac ready to pair", style = MaterialTheme.typography.titleMedium) }
-                items(targets.filter { it.mac.pairingId.isEmpty() }, key = { it.mac.id }) { target -> ElevatedCard { Column(Modifier.padding(16.dp)) { Text(target.mac.name); Text("Found on the local network", style = MaterialTheme.typography.bodySmall); Spacer(Modifier.height(10.dp)); Button(onClick = { model.pair(target) }) { Text("Pair with this Mac") } } } }
+                item { NotebookHeading("Mac ready to pair") }
+                items(targets.filter { it.mac.pairingId.isEmpty() }, key = { it.mac.id }) { target ->
+                    SketchCard(seed = target.mac.id.hashCode()) {
+                        Column(Modifier.padding(16.dp)) {
+                            Text(target.mac.name)
+                            Text("Found on the local network", style = MaterialTheme.typography.bodySmall, color = palette.softInk)
+                            Spacer(Modifier.height(10.dp))
+                            SketchButton("Pair with this Mac") { onPair(target) }
+                        }
+                    }
+                }
             }
         }
     }
-    if (scanner) QrScanSheet(onResult = model::codeScanned, onDismiss = model::scannerClosed)
-    notice?.let { AlertDialog(onDismissRequest = model::dismissMessage, confirmButton = { TextButton(model::dismissMessage) { Text("OK") } }, title = { Text("Remember This") }, text = { Text(it) }) }
 }

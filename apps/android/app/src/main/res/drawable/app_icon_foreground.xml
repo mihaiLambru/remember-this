@@ -1,0 +1,14 @@
+<!-- Clipboard from packages/design/app-icon.svg, scaled into the adaptive icon safe zone. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <group android:scaleX="0.084" android:scaleY="0.084" android:translateX="7.8" android:translateY="12">
+        <path android:fillColor="#FFFFFF" android:strokeColor="#2B3A55" android:strokeWidth="24" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M352,300C330,301 319,313 320,338L311,768C311,796 323,808 350,807L742,813C770,813 781,801 780,774L789,332C789,308 777,297 752,298Z" />
+        <path android:fillColor="#9CC3FF" android:strokeColor="#2B3A55" android:strokeWidth="24" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M446,352L441,280C441,264 450,257 467,257L496,256C498,192 606,188 609,255L640,256C656,256 664,264 663,280L660,353Z" />
+        <path android:strokeColor="#FFE27A" android:strokeWidth="66" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M400,478C480,468 610,484 700,470" />
+        <path android:strokeColor="#2B3A55" android:strokeWidth="22" android:strokeLineCap="round" android:strokeLineJoin="round"
+            android:pathData="M404,480C500,472 600,486 696,474M402,590C500,598 600,582 698,592M402,700C460,692 510,706 566,698" />
+    </group>
+</vector>
