@@ -2,26 +2,15 @@ import AppKit
 import SwiftUI
 import RememberThisCore
 
-/// The paper behind a screen: a red margin line, and optionally punched holes
-/// and ruled lines.
+/// The paper behind a screen: a red margin line, and optionally punched holes.
 struct NotebookPage: View {
     var margin: CGFloat
     var hasHoles = false
-    var isRuled = false
 
     var body: some View {
         Canvas { context, size in
             context.fill(Path(CGRect(origin: .zero, size: size)), with: .color(Notebook.paper))
-            if isRuled {
-                for y in stride(from: CGFloat(76), to: size.height, by: 28) {
-                    context.stroke(line(from: CGPoint(x: 0, y: y), to: CGPoint(x: size.width, y: y)), with: .color(Notebook.rule))
-                }
-            }
-            context.stroke(
-                line(from: CGPoint(x: margin, y: 0), to: CGPoint(x: margin, y: size.height)),
-                with: .color(Notebook.margin),
-                lineWidth: 1.2
-            )
+            context.fill(Path(CGRect(x: margin, y: 0, width: 1.2, height: size.height)), with: .color(Notebook.margin))
             if hasHoles {
                 for y in stride(from: CGFloat(34), to: size.height, by: 130) {
                     let hole = Path(ellipseIn: CGRect(x: margin / 2 - 6, y: y, width: 12, height: 12))
@@ -30,15 +19,8 @@ struct NotebookPage: View {
                 }
             }
         }
-        .ignoresSafeArea()
+        .ignoresSafeArea(edges: [.horizontal, .bottom])
         .accessibilityHidden(true)
-    }
-
-    private func line(from start: CGPoint, to end: CGPoint) -> Path {
-        var path = Path()
-        path.move(to: start)
-        path.addLine(to: end)
-        return path
     }
 }
 
@@ -78,10 +60,11 @@ struct NotebookTitle: View {
     }
 }
 
-/// A note shown on an empty page. It covers the ruled lines behind its text.
+/// A note on an empty ruled page. It covers the lines behind its text.
 struct NotebookEmptyState: View {
     let title: String
     let message: String
+    let margin: CGFloat
 
     var body: some View {
         VStack(spacing: 8) {
@@ -99,7 +82,15 @@ struct NotebookEmptyState: View {
         .background { SketchRectangle(seed: 9, cornerRadius: 12).fill(Notebook.paper) }
         .overlay { SketchRectangle(seed: 9, cornerRadius: 12).stroke(Notebook.ink, lineWidth: 1.4) }
         .padding(12)
+        .padding(.leading, margin)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .background {
+            Canvas { context, size in
+                for y in stride(from: CGFloat(28), to: size.height, by: 28) {
+                    context.fill(Path(CGRect(x: 0, y: y, width: size.width, height: 1)), with: .color(Notebook.rule))
+                }
+            }
+        }
         .accessibilityElement(children: .combine)
     }
 }

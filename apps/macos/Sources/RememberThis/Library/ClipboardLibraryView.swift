@@ -18,15 +18,15 @@ struct ClipboardLibraryView: View {
             if historyStore.items.isEmpty {
                 NotebookEmptyState(
                     title: "Your clipboard history is empty",
-                    message: "Copy plain text anywhere on your Mac and it will appear here."
+                    message: "Copy plain text anywhere on your Mac and it will appear here.",
+                    margin: margin
                 )
-                .padding(.leading, margin)
             } else {
                 history
             }
         }
         .safeAreaInset(edge: .bottom, spacing: 0) { warnings }
-        .background { NotebookPage(margin: margin, hasHoles: true, isRuled: historyStore.items.isEmpty) }
+        .background { NotebookPage(margin: margin, hasHoles: true) }
         .toolbarBackground(Notebook.paper, for: .windowToolbar)
         .toolbarBackground(.visible, for: .windowToolbar)
         .sheet(isPresented: $isShowingSettings) {

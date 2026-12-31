@@ -31,9 +31,9 @@ struct QuickPasteView: View {
             if items.isEmpty {
                 NotebookEmptyState(
                     title: "No clipboard items yet",
-                    message: "Copy some text, then press ⌘⇧V."
+                    message: "Copy some text, then press ⌘⇧V.",
+                    margin: margin
                 )
-                .padding(.leading, margin)
             } else {
                 ScrollViewReader { proxy in
                     ScrollView {
@@ -55,7 +55,7 @@ struct QuickPasteView: View {
             }
         }
         .frame(width: 460, height: 360)
-        .background { NotebookPage(margin: margin, isRuled: items.isEmpty) }
+        .background { NotebookPage(margin: margin) }
     }
 
     private func row(_ item: ClipboardItem, isSelected: Bool) -> some View {
