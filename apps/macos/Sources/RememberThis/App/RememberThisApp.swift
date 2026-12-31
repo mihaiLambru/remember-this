@@ -23,7 +23,6 @@ struct RememberThisApp: App {
             )
             .task {
                 coordinator.start()
-                await SnapshotMode.runIfRequested(pairing: coordinator.pairingInvitationManager)
             }
         }
         .defaultSize(width: 620, height: 520)
