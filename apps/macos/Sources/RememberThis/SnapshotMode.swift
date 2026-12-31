@@ -12,6 +12,12 @@ enum SnapshotMode {
         let empty = store([])
         for (mode, appearance) in [("light", NSAppearance.Name.aqua), ("dark", .darkAqua)] {
             NSApp.appearance = NSAppearance(named: appearance)
+            if let main = NSApp.windows.first(where: { $0.isVisible && $0.title == "Remember This" }) {
+                main.makeKeyAndOrderFront(nil)
+                NSApp.activate(ignoringOtherApps: true)
+                try? await Task.sleep(for: .milliseconds(700))
+                write(main, to: directory, name: "real-window-\(mode)")
+            }
             func library(_ store: ClipboardHistoryStore, error: String?) -> some View {
                 ClipboardLibraryView(
                     historyStore: store, shortcutError: error, selectItem: { _ in },
