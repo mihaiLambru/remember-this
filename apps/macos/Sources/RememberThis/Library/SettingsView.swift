@@ -8,15 +8,15 @@ struct SettingsView: View {
     @State private var isShowingPairingQRCode = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 20) {
+        VStack(alignment: .leading, spacing: 18) {
             HStack {
-                Text("Settings")
-                    .font(.title2.weight(.semibold))
+                NotebookTitle("Settings")
                 Spacer()
                 Button("Done") { dismiss() }
             }
 
             Toggle("Save copied plain text", isOn: $historyStore.isCaptureEnabled)
+                .toggleStyle(DoodleCheckboxStyle())
 
             Stepper(
                 "Keep up to \(historyStore.maximumItemCount) items",
@@ -26,42 +26,47 @@ struct SettingsView: View {
             )
 
             VStack(alignment: .leading, spacing: 5) {
-                Text("Quick Paste")
-                    .font(.headline)
+                sectionTitle("Quick Paste")
                 Text("Press ⌘⇧V anywhere to choose a saved item. Selecting it makes it your current clipboard, ready for ⌘V.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Notebook.softInk)
                     .fixedSize(horizontal: false, vertical: true)
             }
 
-            Divider()
-
             VStack(alignment: .leading, spacing: 6) {
-                Text("Pairing")
-                    .font(.headline)
+                sectionTitle("Pairing")
                 Text("Pair an iPhone on your local network to share content with this Mac.")
-                    .font(.subheadline)
-                    .foregroundStyle(.secondary)
+                    .foregroundStyle(Notebook.softInk)
+                    .fixedSize(horizontal: false, vertical: true)
                 Text(pairingInvitationManager.receiverStatus)
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(Notebook.hand(14))
+                    .foregroundStyle(Notebook.softInk)
                 Button("Pair iPhone…") {
                     isShowingPairingQRCode = true
                 }
             }
 
-            Divider()
+            Spacer(minLength: 0)
 
             Button("Clear Clipboard History", role: .destructive) {
                 historyStore.clear()
             }
-
-            Spacer()
         }
-        .padding(24)
-        .frame(width: 420, height: 430)
+        .font(Notebook.hand(16))
+        .foregroundStyle(Notebook.ink)
+        .buttonStyle(DoodleButtonStyle())
+        .padding(.leading, 44)
+        .padding([.top, .trailing, .bottom], 24)
+        .frame(width: 440, height: 490)
+        .background { NotebookPage(margin: 28) }
         .sheet(isPresented: $isShowingPairingQRCode) {
             PairingQRCodeView(manager: pairingInvitationManager)
         }
+    }
+
+    private func sectionTitle(_ text: String) -> some View {
+        Text(text)
+            .font(Notebook.title(23))
+            .foregroundStyle(Notebook.pen)
+            .accessibilityAddTraits(.isHeader)
     }
 }

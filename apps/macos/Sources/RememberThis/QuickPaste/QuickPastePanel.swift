@@ -51,6 +51,9 @@ final class QuickPastePanel: NSObject, NSWindowDelegate {
             defer: false
         )
         panel.title = "Clipboard History"
+        panel.titleVisibility = .hidden
+        panel.titlebarAppearsTransparent = true
+        panel.backgroundColor = Notebook.paperNSColor
         panel.isReleasedWhenClosed = false
         panel.level = .floating
         panel.hidesOnDeactivate = false

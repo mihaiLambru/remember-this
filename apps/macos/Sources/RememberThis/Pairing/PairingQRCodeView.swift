@@ -6,30 +6,31 @@ struct PairingQRCodeView: View {
     @Environment(\.dismiss) private var dismiss
 
     var body: some View {
-        VStack(spacing: 18) {
+        VStack(spacing: 14) {
             HStack {
-                Text("Pair iPhone")
-                    .font(.title2.weight(.semibold))
+                NotebookTitle("Pair iPhone")
                 Spacer()
                 Button("Done") { dismiss() }
             }
 
             if let invitation = manager.invitation, let image = invitation.qrImage {
+                // Always black on white with a clear border, or scanners struggle.
                 Image(nsImage: image)
                     .interpolation(.none)
                     .resizable()
                     .scaledToFit()
                     .frame(width: 270, height: 270)
                     .accessibilityLabel("Pairing QR code")
+                    .padding(12)
+                    .background { SketchRectangle(seed: 11, cornerRadius: 10).fill(.white) }
+                    .overlay { SketchRectangle(seed: 11, cornerRadius: 10).stroke(Notebook.ink, lineWidth: 1.6) }
 
                 Text("Scan this code in Remember This on your iPhone.")
-                    .multilineTextAlignment(.center)
 
                 TimelineView(.periodic(from: .now, by: 1)) { context in
                     let seconds = max(0, Int(invitation.expiresAt.timeIntervalSince(context.date)))
                     Text(seconds == 0 ? "Code expired" : "Expires in \(seconds / 60):\(String(format: "%02d", seconds % 60))")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(seconds == 0 ? Notebook.redPen : Notebook.softInk)
                 }
 
                 HStack {
@@ -37,21 +38,26 @@ struct PairingQRCodeView: View {
                     Button("Generate New Code") { manager.createInvitation() }
                 }
             } else {
-                Image(systemName: "qrcode")
-                    .font(.system(size: 76))
-                    .foregroundStyle(.secondary)
+                Spacer()
+                DoodleIcon(kind: .qrCode, size: 84)
+                    .foregroundStyle(Notebook.softInk)
                 Text("This pairing code has expired.")
                 Button("Generate Pairing Code") { manager.createInvitation() }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(DoodleButtonStyle(isProminent: true))
+                Spacer()
             }
 
             Text("The code is valid for five minutes and can be used once.")
-                .font(.caption)
-                .foregroundStyle(.secondary)
-                .multilineTextAlignment(.center)
+                .font(Notebook.hand(14))
+                .foregroundStyle(Notebook.softInk)
         }
+        .font(Notebook.hand(16))
+        .foregroundStyle(Notebook.ink)
+        .multilineTextAlignment(.center)
+        .buttonStyle(DoodleButtonStyle())
         .padding(24)
-        .frame(width: 390, height: 440)
+        .frame(width: 400, height: 540)
+        .background { Notebook.paper.ignoresSafeArea() }
         .onAppear {
             if manager.invitation == nil { manager.createInvitation() }
         }
