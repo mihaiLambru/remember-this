@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 
 /// Points for outlines that look drawn by hand. The same seed always gives the
