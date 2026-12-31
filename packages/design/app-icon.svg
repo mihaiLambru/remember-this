@@ -1,0 +1,23 @@
+<!-- Mac app icon, 1024 × 1024 with the usual macOS border. The Android icon in
+     apps/android/app/src/main/res/drawable/app_icon_*.xml repeats these paths. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <defs>
+    <clipPath id="page"><rect x="100" y="100" width="824" height="824" rx="186"/></clipPath>
+  </defs>
+  <g clip-path="url(#page)">
+    <rect x="100" y="100" width="824" height="824" fill="#FBF7EC"/>
+    <path d="M100 250H924M100 370H924M100 490H924M100 610H924M100 730H924M100 850H924" stroke="#C9DCEB" stroke-width="7" fill="none"/>
+    <path d="M228 100V924" stroke="#E58B8B" stroke-width="9" fill="none"/>
+  </g>
+  <rect x="103" y="103" width="818" height="818" rx="183" fill="none" stroke="#2B3A55" stroke-opacity=".22" stroke-width="6"/>
+  <g stroke="#2B3A55" stroke-width="24" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M352 300C330 301 319 313 320 338L311 768C311 796 323 808 350 807L742 813C770 813 781 801 780 774L789 332C789 308 777 297 752 298Z" fill="#FFFFFF"/>
+    <path d="M446 352L441 280C441 264 450 257 467 257L496 256C498 192 606 188 609 255L640 256C656 256 664 264 663 280L660 353Z" fill="#9CC3FF"/>
+  </g>
+  <path d="M400 478C480 468 610 484 700 470" stroke="#FFE27A" stroke-width="66" stroke-linecap="round" fill="none"/>
+  <g stroke="#2B3A55" stroke-width="22" stroke-linecap="round" fill="none">
+    <path d="M404 480C500 472 600 486 696 474"/>
+    <path d="M402 590C500 598 600 582 698 592"/>
+    <path d="M402 700C460 692 510 706 566 698"/>
+  </g>
+</svg>

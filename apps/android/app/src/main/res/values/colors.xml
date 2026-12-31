@@ -1,0 +1,4 @@
+<resources>
+    <!-- Same as the light paper in NotebookTheme.kt; shown before Compose draws. -->
+    <color name="paper">#FBF7EC</color>
+</resources>

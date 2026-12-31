@@ -28,6 +28,8 @@ android {
     sourceSets {
         getByName("main") {
             proto { srcDir("../../../packages/protocol") }
+            // Fonts shared with the Mac app.
+            res.srcDir("../../../packages/design/res")
         }
     }
     packaging { resources.excludes += "/META-INF/{AL2.0,LGPL2.1}" }
@@ -44,7 +46,6 @@ dependencies {
     implementation("androidx.compose.ui:ui")
     implementation("androidx.compose.ui:ui-tooling-preview")
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.navigation:navigation-compose:2.8.5")
     implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation("com.google.protobuf:protobuf-javalite:3.25.5")

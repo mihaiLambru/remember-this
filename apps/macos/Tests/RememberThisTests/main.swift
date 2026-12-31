@@ -1,3 +1,4 @@
+import CoreGraphics
 import Foundation
 import RememberThisCore
 
@@ -199,6 +200,33 @@ runner.run("rejects attachments over the configured maximum size") {
     } catch {
         runner.expect(false)
     }
+}
+
+runner.run("sketched outlines are stable and stay inside their bounds") {
+    let rect = CGRect(x: 10, y: 20, width: 300, height: 48)
+    let outline = SketchGeometry.rectangle(in: rect, seed: 7)
+    runner.expect(outline == SketchGeometry.rectangle(in: rect, seed: 7))
+    runner.expect(outline != SketchGeometry.rectangle(in: rect, seed: 8))
+    for seed in UInt64(0)..<50 {
+        for size in [CGSize(width: 300, height: 48), CGSize(width: 14, height: 14), CGSize(width: 2, height: 1)] {
+            let rect = CGRect(origin: CGPoint(x: 10, y: 20), size: size)
+            // `contains` excludes the far edges, which the outline may touch.
+            let bounds = rect.insetBy(dx: -0.001, dy: -0.001)
+            runner.expect(SketchGeometry.rectangle(in: rect, seed: seed).allSatisfy(bounds.contains))
+            runner.expect(SketchGeometry.squiggle(in: rect, seed: seed).allSatisfy(bounds.contains))
+        }
+    }
+}
+
+runner.run("sketched outlines of empty bounds are empty") {
+    runner.expect(SketchGeometry.rectangle(in: .zero, seed: 1).isEmpty)
+    runner.expect(SketchGeometry.squiggle(in: .zero, seed: 1).isEmpty)
+}
+
+runner.run("sketch seeds come from the item identifier") {
+    let id = UUID()
+    runner.expect(SketchGeometry.seed(for: id) == SketchGeometry.seed(for: id))
+    runner.expect(SketchGeometry.seed(for: id) != SketchGeometry.seed(for: UUID()))
 }
 
 if runner.failures == 0 {

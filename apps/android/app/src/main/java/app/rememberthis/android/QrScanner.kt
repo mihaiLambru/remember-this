@@ -24,7 +24,7 @@ import com.google.mlkit.vision.common.InputImage
 fun QrScanSheet(onResult: (String) -> Unit, onDismiss: () -> Unit) {
     val lifecycleOwner = LocalLifecycleOwner.current
     ModalBottomSheet(onDismissRequest = onDismiss) {
-        Text("Scan the pairing code displayed on your Mac", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(24.dp))
+        Text("Scan the pairing code displayed on your Mac", style = MaterialTheme.typography.headlineSmall, modifier = Modifier.padding(24.dp))
         AndroidView(modifier = Modifier.fillMaxWidth().height(420.dp).padding(horizontal = 16.dp), factory = { context ->
             PreviewView(context).also { view -> bindCamera(view, lifecycleOwner, onResult) }
         })

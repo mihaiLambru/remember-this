@@ -12,93 +12,91 @@ struct QuickPasteView: View {
     let imageForAttachment: (ClipboardAttachment) -> NSImage?
     let selectItem: (ClipboardItem) -> Void
 
+    private let margin: CGFloat = 34
+
     var body: some View {
-        VStack(spacing: 0) {
-            HStack {
-                Image(systemName: "doc.on.clipboard")
-                Text("Clipboard History")
-                    .font(.headline)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(alignment: .center) {
+                NotebookTitle("Clipboard History", size: 27)
                 Spacer()
                 Text("Select an item, then paste with ⌘V")
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(Notebook.hand(14))
+                    .foregroundStyle(Notebook.softInk)
             }
-            .padding()
-
-            Divider()
+            .padding(.leading, margin + 12)
+            .padding(.trailing, 14)
+            .padding(.bottom, 8)
+            .overlay(alignment: .bottom) { Notebook.rule.frame(height: 1) }
 
             if items.isEmpty {
-                ContentUnavailableView(
-                    "No clipboard items yet",
-                    systemImage: "clipboard",
-                    description: Text("Copy some text, then press ⌘⇧V.")
+                NotebookEmptyState(
+                    title: "No clipboard items yet",
+                    message: "Copy some text, then press ⌘⇧V.",
+                    margin: margin
                 )
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
                 ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(spacing: 6) {
-                        ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                            Button {
-                                selectItem(item)
-                            } label: {
-                                VStack(alignment: .leading, spacing: 4) {
-                                    Text(item.preview)
-                                        .lineLimit(2)
-                                        .multilineTextAlignment(.leading)
-                                    AttachmentPreviewRow(attachments: item.attachments, imageForAttachment: imageForAttachment)
-                                    if let sourceApplication = item.sourceApplication {
-                                        Text(sourceApplication)
-                                            .font(.caption)
-                                            .foregroundStyle(.secondary)
-                                    }
+                    ScrollView {
+                        LazyVStack(spacing: 0) {
+                            ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                                Button {
+                                    selectItem(item)
+                                } label: {
+                                    row(item, isSelected: selection.index == index)
                                 }
-                                .frame(maxWidth: .infinity, alignment: .leading)
-                                .padding(.horizontal, 12)
-                                .padding(.vertical, 10)
+                                .buttonStyle(.plain)
+                                .accessibilityAddTraits(selection.index == index ? .isSelected : [])
+                                .id(index)
                             }
-                            .buttonStyle(.plain)
-                            .background(selection.index == index ? Color.accentColor.opacity(0.18) : Color.secondary.opacity(0.08), in: RoundedRectangle(cornerRadius: 8))
-                            .id(index)
                         }
                     }
-                    .padding()
-                }
-                .onChange(of: selection.index) { _, index in proxy.scrollTo(index) }
+                    .onChange(of: selection.index) { _, index in proxy.scrollTo(index) }
                 }
             }
         }
         .frame(width: 460, height: 360)
+        .background { NotebookPage(margin: margin) }
     }
-}
 
-private struct AttachmentPreviewRow: View {
-    let attachments: [ClipboardAttachment]
-    let imageForAttachment: (ClipboardAttachment) -> NSImage?
-
-    var body: some View {
-        if !attachments.isEmpty {
-            HStack(spacing: 6) {
-                ForEach(attachments.prefix(4)) { attachment in
-                    if attachment.isImage, let image = imageForAttachment(attachment) {
-                        Image(nsImage: image)
-                            .resizable()
-                            .scaledToFill()
-                            .frame(width: 34, height: 34)
-                            .clipShape(RoundedRectangle(cornerRadius: 5))
-                    } else {
-                        Label(attachment.filename, systemImage: "doc")
-                            .font(.caption)
-                            .lineLimit(1)
-                            .frame(maxWidth: 130, alignment: .leading)
-                    }
-                }
-                if attachments.count > 4 {
-                    Text("+\(attachments.count - 4)")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                }
+    private func row(_ item: ClipboardItem, isSelected: Bool) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(item.preview)
+                .lineLimit(2)
+                .multilineTextAlignment(.leading)
+            AttachmentPreviewRow(
+                attachments: item.attachments,
+                limit: 4,
+                thumbnailSize: 34,
+                imageForAttachment: imageForAttachment
+            )
+            if let sourceApplication = item.sourceApplication {
+                Text(sourceApplication)
+                    .font(Notebook.hand(14))
+                    .foregroundStyle(Notebook.softInk)
             }
         }
+        .foregroundStyle(Notebook.ink)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.leading, margin + 12)
+        .padding(.trailing, 14)
+        .padding(.vertical, 9)
+        .background {
+            if isSelected {
+                SketchRectangle(seed: SketchGeometry.seed(for: item.id), cornerRadius: 6, wobble: 2)
+                    .fill(Notebook.marker)
+                    .padding(.leading, margin + 4)
+                    .padding(.trailing, 6)
+                    .padding(.vertical, 3)
+            }
+        }
+        .overlay(alignment: .leading) {
+            if isSelected {
+                DoodleIcon(kind: .arrow, size: 20)
+                    .foregroundStyle(Notebook.pen)
+                    .frame(width: margin)
+            }
+        }
+        .overlay(alignment: .bottom) { Notebook.rule.frame(height: 1) }
+        .contentShape(Rectangle())
     }
 }
