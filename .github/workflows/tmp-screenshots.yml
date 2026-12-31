@@ -1,0 +1,43 @@
+# TEMPORARY: screenshots for the notebook redesign. Remove before merging.
+name: Temporary screenshots
+on:
+  push:
+    branches: [doodle-ui]
+permissions:
+  contents: read
+jobs:
+  screenshots:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/macos
+    steps:
+      - uses: actions/checkout@v5
+      - run: bash scripts/build-app.sh
+      - name: Render screens
+        run: |
+          mkdir -p shots
+          app="build/Remember This.app"
+          ls -R "$app/Contents/Resources"
+          codesign --verify --deep --strict "$app"
+          # Without the sandbox, so that the PNG files can be written here.
+          codesign --force --sign - "$app"
+          RT_SNAPSHOT_DIR="$PWD/shots" "$app/Contents/MacOS/RememberThis" & pid=$!
+          for _ in $(seq 60); do kill -0 $pid 2>/dev/null || break; sleep 2; done
+          kill $pid 2>/dev/null || true
+          ls -l shots
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: shots
+          path: apps/macos/shots/
+  tests:
+    runs-on: macos-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: apps/macos
+    steps:
+      - uses: actions/checkout@v5
+      - run: swift run RememberThisUnitTests
