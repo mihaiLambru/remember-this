@@ -64,6 +64,7 @@ apps/android/           Kotlin/Compose app, NSD discovery, OkHttp client
 apps/linux/             Go command-line sender (`rt`)
 apps/ios/RememberThisIOS/ Placeholder iOS project
 packages/protocol/      Shared .proto schemas and protocol design documents
+packages/design/        Shared palette, fonts and app icon of the Mac and Android apps
 docs/                   User and contributor documentation
 .github/workflows/      CI artifacts and tagged releases
 ```

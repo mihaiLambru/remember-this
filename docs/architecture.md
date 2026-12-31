@@ -16,6 +16,11 @@ The Go CLI in `apps/linux` speaks the same pairing and text protocol as Android.
 It skips Bonjour: the user gives an address, and the receiver listens on the
 fixed port 47653.
 
+The Mac and Android apps share one notebook look and follow the system's light or
+dark mode. `packages/design` holds the palette, fonts and icon; each app draws its
+own outlines (`Design/` on Mac, `Notebook*.kt` on Android) from seeded points
+(`SketchGeometry`).
+
 ## Discovery and pairing
 
 The steps below name Android. `rt` does the same, except that it receives the

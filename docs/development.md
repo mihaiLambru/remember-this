@@ -29,6 +29,9 @@ server entitlements. This is a local development build, not a notarized release.
 Quit any other Remember This builds first: the receiver uses the fixed port
 47653 and advertises a Bonjour service.
 
+The script also copies the fonts from `packages/design` into the bundle. Under
+`swift run RememberThis` there is no bundle, so the app shows system fonts.
+
 To create a zip and SHA-256 checksum:
 
 ```sh
@@ -87,6 +90,20 @@ go vet ./... && go test ./...
 
 Tests run against a fake receiver in `internal/fakereceiver`; they do not prove
 compatibility with the Swift receiver.
+
+## Shared design
+
+[`packages/design`](../packages/design/README.md) holds the palette, the fonts and
+the app icon used by the Mac and Android apps. The colors are repeated in Swift and
+Kotlin; change them together. No script renders `app-icon.svg`:
+export it at each size in `apps/macos/Resources/AppIcon.iconset`, then run
+
+```sh
+cd apps/macos
+swift scripts/create-icns.swift Resources/AppIcon.iconset Resources/AppIcon.icns
+```
+
+On Android, repeat path changes in `res/drawable/app_icon_*.xml`.
 
 ## Shared protocol generation
 
