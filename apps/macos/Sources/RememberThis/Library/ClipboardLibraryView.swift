@@ -28,6 +28,7 @@ struct ClipboardLibraryView: View {
         .safeAreaInset(edge: .bottom, spacing: 0) { warnings }
         .background { NotebookPage(margin: margin, hasHoles: true, isRuled: historyStore.items.isEmpty) }
         .toolbarBackground(Notebook.paper, for: .windowToolbar)
+        .toolbarBackground(.visible, for: .windowToolbar)
         .sheet(isPresented: $isShowingSettings) {
             SettingsView(historyStore: historyStore, pairingInvitationManager: pairingInvitationManager)
         }
@@ -108,8 +109,9 @@ struct ClipboardLibraryView: View {
 }
 
 private extension View {
+    /// A macOS list insets its rows by 8 points; undo that so rows line up with the page.
     func notebookListRow() -> some View {
-        listRowInsets(EdgeInsets())
+        listRowInsets(EdgeInsets(top: 0, leading: -8, bottom: 0, trailing: -8))
             .listRowSeparator(.hidden)
             .listRowBackground(Color.clear)
     }

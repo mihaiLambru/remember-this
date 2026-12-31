@@ -42,6 +42,19 @@ struct NotebookPage: View {
     }
 }
 
+/// Text in the title font. Its slanted last letter reaches past the text's own
+/// width, where SwiftUI cuts it off; the extra space makes room for it.
+struct TitleText: View {
+    let text: String
+    let size: CGFloat
+
+    var body: some View {
+        Text(verbatim: text + " ")
+            .font(Notebook.title(size))
+            .accessibilityLabel(text)
+    }
+}
+
 /// A handwritten title with a wavy underline as wide as the text.
 struct NotebookTitle: View {
     let text: String
@@ -53,8 +66,7 @@ struct NotebookTitle: View {
     }
 
     var body: some View {
-        Text(text)
-            .font(Notebook.title(size))
+        TitleText(text: text, size: size)
             .foregroundStyle(Notebook.ink)
             .padding(.bottom, 4)
             .overlay(alignment: .bottom) {
@@ -66,7 +78,7 @@ struct NotebookTitle: View {
     }
 }
 
-/// Shown on an empty page.
+/// A note shown on an empty page. It covers the ruled lines behind its text.
 struct NotebookEmptyState: View {
     let title: String
     let message: String
@@ -75,14 +87,18 @@ struct NotebookEmptyState: View {
         VStack(spacing: 8) {
             DoodleIcon(kind: .clipboard, size: 72)
                 .foregroundStyle(Notebook.pen)
-            Text(title)
-                .font(Notebook.title(26))
+            TitleText(text: title, size: 26)
                 .foregroundStyle(Notebook.ink)
             Text(message)
                 .font(Notebook.hand(16))
                 .foregroundStyle(Notebook.softInk)
         }
         .multilineTextAlignment(.center)
+        .padding(.horizontal, 22)
+        .padding(.vertical, 18)
+        .background { SketchRectangle(seed: 9, cornerRadius: 12).fill(Notebook.paper) }
+        .overlay { SketchRectangle(seed: 9, cornerRadius: 12).stroke(Notebook.ink, lineWidth: 1.4) }
+        .padding(12)
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .accessibilityElement(children: .combine)
     }

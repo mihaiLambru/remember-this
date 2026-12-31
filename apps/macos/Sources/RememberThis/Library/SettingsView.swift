@@ -64,8 +64,7 @@ struct SettingsView: View {
     }
 
     private func sectionTitle(_ text: String) -> some View {
-        Text(text)
-            .font(Notebook.title(23))
+        TitleText(text: text, size: 23)
             .foregroundStyle(Notebook.pen)
             .accessibilityAddTraits(.isHeader)
     }
