@@ -1,5 +1,6 @@
 import AppKit
 import SwiftUI
+import RememberThisDesign
 
 struct PairingQRCodeView: View {
     @ObservedObject var manager: PairingInvitationManager

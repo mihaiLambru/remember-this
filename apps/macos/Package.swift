@@ -7,6 +7,7 @@ let package = Package(
     products: [
         // Used by the iOS app.
         .library(name: "RememberThisClient", targets: ["RememberThisClient"]),
+        .library(name: "RememberThisDesign", targets: ["RememberThisDesign"]),
         .executable(name: "RememberThis", targets: ["RememberThis"]),
         .executable(name: "RememberThisUnitTests", targets: ["RememberThisUnitTests"])
     ],
@@ -15,6 +16,7 @@ let package = Package(
     ],
     targets: [
         .target(name: "RememberThisCore"),
+        .target(name: "RememberThisDesign"),
         .target(
             name: "RememberThisProtocol",
             dependencies: [.product(name: "SwiftProtobuf", package: "swift-protobuf")]
@@ -23,10 +25,10 @@ let package = Package(
             name: "RememberThisClient",
             dependencies: ["RememberThisProtocol", .product(name: "SwiftProtobuf", package: "swift-protobuf")]
         ),
-        .executableTarget(name: "RememberThis", dependencies: ["RememberThisCore", "RememberThisProtocol"]),
+        .executableTarget(name: "RememberThis", dependencies: ["RememberThisCore", "RememberThisDesign", "RememberThisProtocol"]),
         .executableTarget(
             name: "RememberThisUnitTests",
-            dependencies: ["RememberThisCore"],
+            dependencies: ["RememberThisCore", "RememberThisDesign"],
             path: "Tests/RememberThisTests"
         ),
         .testTarget(name: "RememberThisCoreTests", dependencies: ["RememberThisCore"]),

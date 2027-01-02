@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import RememberThisCore
+import RememberThisDesign
 
 final class PickerSelection: ObservableObject {
     @Published var index = 0

@@ -1,6 +1,7 @@
 import CoreGraphics
 import Foundation
 import RememberThisCore
+import RememberThisDesign
 
 private let runner = TestRunner()
 

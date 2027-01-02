@@ -1,12 +1,17 @@
 import SwiftUI
-import RememberThisCore
 
-struct SketchRectangle: Shape {
-    var seed: UInt64 = 1
-    var cornerRadius: CGFloat = 8
-    var wobble: CGFloat = 1.2
+public struct SketchRectangle: Shape {
+    private let seed: UInt64
+    private let cornerRadius: CGFloat
+    private let wobble: CGFloat
 
-    func path(in rect: CGRect) -> Path {
+    public init(seed: UInt64 = 1, cornerRadius: CGFloat = 8, wobble: CGFloat = 1.2) {
+        self.seed = seed
+        self.cornerRadius = cornerRadius
+        self.wobble = wobble
+    }
+
+    public func path(in rect: CGRect) -> Path {
         let points = SketchGeometry.rectangle(in: rect, seed: seed, cornerRadius: cornerRadius, wobble: wobble)
         return Path(closedAround: points)
     }
@@ -30,9 +35,7 @@ struct Squiggle: Shape {
 
 /// Small line drawings on a 24 × 24 grid.
 struct Doodle: Shape {
-    enum Kind { case clipboard, gear, document, qrCode, arrow, cheer }
-
-    let kind: Kind
+    let kind: DoodleIcon.Kind
 
     func path(in rect: CGRect) -> Path {
         var path = Path()
@@ -81,6 +84,12 @@ struct Doodle: Shape {
             path.sketch([(12, 7.2), (12.2, 14.8), (8.4, 21.6)])
             path.sketch([(12.2, 14.8), (15.8, 21.4)])
             path.sketch([(5.6, 4.2), (12, 10.4), (18.5, 3.9)])
+        case .trash:
+            path.sketch([(3.6, 6.4), (12, 6.1), (20.5, 6)])
+            path.sketch([(9, 5.8), (9.3, 3.2), (14.6, 3), (15, 5.8)])
+            path.sketch([(5.6, 6.6), (6.7, 20.9), (17.2, 21.1), (18.6, 6.4)])
+            path.sketch([(9.8, 10.2), (10.2, 17.2)])
+            path.sketch([(14.2, 10.1), (13.9, 17.3)])
         }
         let scale = min(rect.width, rect.height) / 24
         return path.applying(
@@ -89,11 +98,18 @@ struct Doodle: Shape {
     }
 }
 
-struct DoodleIcon: View {
-    let kind: Doodle.Kind
-    let size: CGFloat
+public struct DoodleIcon: View {
+    public enum Kind: Sendable { case clipboard, gear, document, qrCode, arrow, cheer, trash }
 
-    var body: some View {
+    private let kind: Kind
+    private let size: CGFloat
+
+    public init(kind: Kind, size: CGFloat) {
+        self.kind = kind
+        self.size = size
+    }
+
+    public var body: some View {
         Doodle(kind: kind)
             .stroke(style: StrokeStyle(lineWidth: min(max(1.3, size / 16), 2.5), lineCap: .round, lineJoin: .round))
             .frame(width: size, height: size)

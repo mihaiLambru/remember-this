@@ -1,6 +1,7 @@
 import SwiftUI
 import AppKit
 import RememberThisCore
+import RememberThisDesign
 
 struct ClipboardLibraryView: View {
     @ObservedObject var historyStore: ClipboardHistoryStore

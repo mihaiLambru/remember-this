@@ -1,6 +1,7 @@
 import AppKit
 import SwiftUI
 import RememberThisCore
+import RememberThisDesign
 
 @MainActor
 final class QuickPastePanel: NSObject, NSWindowDelegate {
@@ -53,7 +54,7 @@ final class QuickPastePanel: NSObject, NSWindowDelegate {
         panel.title = "Clipboard History"
         panel.titleVisibility = .hidden
         panel.titlebarAppearsTransparent = true
-        panel.backgroundColor = Notebook.paperNSColor
+        panel.backgroundColor = Notebook.paperPlatformColor
         panel.isReleasedWhenClosed = false
         panel.level = .floating
         panel.hidesOnDeactivate = false
