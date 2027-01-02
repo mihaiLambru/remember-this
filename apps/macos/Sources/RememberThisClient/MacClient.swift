@@ -23,9 +23,8 @@ public enum MacClient {
         request.nonce = .random32()
         request.signature = try sender.sign(request.unsignedData())
 
-        let connection = MacConnection(to: endpoint, purpose: .pair, pin: invitation.tlsPin)
+        let connection = try await MacConnection.open(to: endpoint, purpose: .pair, pin: invitation.tlsPin)
         defer { connection.close() }
-        try await connection.open()
         guard case .pairingResult(let result) = try await connection.exchange(.pairingRequest(request)),
               result.requestID == request.requestID,
               result.receiverID == invitation.receiverID,
@@ -50,9 +49,8 @@ public enum MacClient {
         payload.utf8Text = Data(text.utf8)
         guard fits(payload) else { throw MacClientError.textTooLarge }
 
-        let connection = MacConnection(to: endpoint, purpose: .transfer, pin: mac.tlsPin)
+        let connection = try await MacConnection.open(to: endpoint, purpose: .transfer, pin: mac.tlsPin)
         defer { connection.close() }
-        try await connection.open()
 
         var hello = RTSessionHello()
         hello.pairingID = mac.pairingID

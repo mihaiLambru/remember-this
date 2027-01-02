@@ -57,6 +57,16 @@ final class ClientTests: XCTestCase {
         }
     }
 
+    func testBuildsAddresses() {
+        func url(_ host: NWEndpoint.Host) -> String? {
+            webSocketURL(for: .hostPort(host: host, port: 47653), path: "/v2/pair")?.absoluteString
+        }
+        XCTAssertEqual(url("192.168.1.5"), "wss://192.168.1.5:47653/v2/pair")
+        XCTAssertEqual(url(.ipv4(IPv4Address("10.0.0.2%lo0")!)), "wss://10.0.0.2:47653/v2/pair")
+        XCTAssertEqual(url("::1"), "wss://[::1]:47653/v2/pair")
+        XCTAssertEqual(url("mac.local"), "wss://mac.local:47653/v2/pair")
+    }
+
     func testLimitsTheWholeMessageToOneMebibyte() {
         var payload = RTTransferPayload()
         payload.transferID = UUID().uuidString

@@ -8,7 +8,7 @@ import XCTest
 /// only runs when asked to, as CI does.
 @MainActor
 final class ReceiverTests: XCTestCase {
-    private static let manager = PairingInvitationManager()
+    static let manager = PairingInvitationManager()
     private static var received: [String] = []
     private let mac = NWEndpoint.hostPort(host: "::1", port: 47653)
     private let sender = SenderIdentity()
@@ -34,6 +34,21 @@ final class ReceiverTests: XCTestCase {
             try await MacClient.send(text, to: paired, at: mac, as: sender)
         }
         XCTAssertEqual(Self.received, texts)
+    }
+
+    func testFindsTheMacByBonjour() async throws {
+        let code = try Invitation(uri: newCode())
+        let browser = MacBrowser()
+        browser.start()
+        defer { browser.stop() }
+        for _ in 0..<100 where browser.endpoint(of: code) == nil {
+            try await Task.sleep(for: .milliseconds(100))
+        }
+        let endpoint = try XCTUnwrap(browser.endpoint(of: code))
+        let paired = try await MacClient.pair(with: code, at: endpoint, as: sender, deviceName: "Test iPhone")
+        try await MacClient.send("found", to: paired, at: endpoint, as: sender)
+        XCTAssertEqual(browser.endpoint(of: paired), endpoint)
+        XCTAssertEqual(Self.received, ["found"])
     }
 
     func testCodeWorksOnce() async throws {

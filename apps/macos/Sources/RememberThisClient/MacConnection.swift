@@ -14,19 +14,28 @@ final class MacConnection: @unchecked Sendable {
     }
 
     static let maximumMessageSize = 1_048_576
+    private static let timeout: TimeInterval = 10
 
     private let queue = DispatchQueue(label: "app.rememberthis.client")
     private let connection: NWConnection
     private let purpose: Purpose
-    private let timeout: TimeInterval
     private var pending: CheckedContinuation<Data, any Error>?
     private var deadline: DispatchWorkItem?
     private var failure: MacClientError?
     private var isOpen = false
 
-    init(to endpoint: NWEndpoint, purpose: Purpose, pin: Data, timeout: TimeInterval = 10) {
+    /// Connects to a Mac, or gives up after `timeout`. Close the connection after use.
+    static func open(to endpoint: NWEndpoint, purpose: Purpose, pin: Data) async throws -> MacConnection {
+        let deadline = DispatchTime.now() + timeout
+        let address = try await resolve(endpoint, deadline: deadline)
+        guard let url = webSocketURL(for: address, path: purpose.rawValue) else { throw MacClientError.unreachable }
+        let connection = MacConnection(to: url, purpose: purpose, pin: pin)
+        _ = try await connection.reply(by: deadline) { $0.start(queue: connection.queue) }
+        return connection
+    }
+
+    private init(to url: URL, purpose: Purpose, pin: Data) {
         self.purpose = purpose
-        self.timeout = timeout
 
         let tls = NWProtocolTLS.Options()
         let security = tls.securityProtocolOptions
@@ -44,24 +53,16 @@ final class MacConnection: @unchecked Sendable {
 
         let parameters = NWParameters(tls: tls)
         parameters.preferNoProxies = true
-        // The Mac refuses public IPv6 addresses, which Bonjour may offer first.
-        if case .service = endpoint, let ip = parameters.defaultProtocolStack.internetProtocol as? NWProtocolIP.Options {
-            ip.version = .v4
-        }
         let webSocket = NWProtocolWebSocket.Options()
         webSocket.maximumMessageSize = Self.maximumMessageSize
         webSocket.setSubprotocols(["rememberthis.v2"])
         webSocket.setAdditionalHeaders([("X-Remember-This-Path", purpose.rawValue)])
         parameters.defaultProtocolStack.applicationProtocols.insert(webSocket, at: 0)
 
-        connection = NWConnection(to: endpoint, using: parameters)
+        connection = NWConnection(to: .url(url), using: parameters)
         connection.stateUpdateHandler = { [weak self] state in
             self?.stateChanged(to: state, pinFailed: pinCheck.hasFailed)
         }
-    }
-
-    func open() async throws {
-        _ = try await reply { connection in connection.start(queue: self.queue) }
     }
 
     /// Sends one message and waits for the Mac's answer.
@@ -69,7 +70,7 @@ final class MacConnection: @unchecked Sendable {
         var envelope = RTEnvelope()
         envelope.message = message
         let request = try envelope.serializedData()
-        let data = try await reply { connection in
+        let data = try await reply(by: .now() + Self.timeout) { connection in
             self.receive()
             connection.send(
                 content: request,
@@ -89,14 +90,14 @@ final class MacConnection: @unchecked Sendable {
         purpose == .pair ? .pairingRefused : .sessionRefused
     }
 
-    private func reply(to start: @escaping @Sendable (NWConnection) -> Void) async throws -> Data {
+    private func reply(by time: DispatchTime, to start: @escaping @Sendable (NWConnection) -> Void) async throws -> Data {
         try await withCheckedThrowingContinuation { continuation in
             queue.async { [self] in
                 if let failure { return continuation.resume(throwing: failure) }
                 pending = continuation
                 let deadline = DispatchWorkItem { [weak self] in self?.timedOut() }
                 self.deadline = deadline
-                queue.asyncAfter(deadline: .now() + timeout, execute: deadline)
+                queue.asyncAfter(deadline: time, execute: deadline)
                 start(connection)
             }
         }
@@ -119,7 +120,7 @@ final class MacConnection: @unchecked Sendable {
         case .ready:
             isOpen = true
             finish(.success(Data()))
-        case .waiting(.posix(.ECONNREFUSED)), .failed:
+        case .waiting(.posix(.ECONNREFUSED)), .waiting(.posix(.ECONNRESET)), .waiting(.posix(.ECONNABORTED)), .failed:
             fail(isOpen ? refused : .unreachable)
         case .cancelled:
             fail(refused)
