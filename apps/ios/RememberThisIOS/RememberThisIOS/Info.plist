@@ -21,11 +21,19 @@
     <key>CFBundleVersion</key>
     <string>$(CURRENT_PROJECT_VERSION)</string>
     <key>UILaunchScreen</key>
-    <dict/>
+    <dict>
+        <key>UIColorName</key>
+        <string>Paper</string>
+    </dict>
+    <key>UIAppFonts</key>
+    <array>
+        <string>patrick_hand.ttf</string>
+        <string>caveat_bold.ttf</string>
+    </array>
     <key>NSCameraUsageDescription</key>
-    <string>Remember This uses the camera to scan a Mac pairing code.</string>
+    <string>Remember This uses the camera to scan the pairing code shown by your Mac.</string>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>Remember This finds your paired Macs and securely sends shared content on your local network.</string>
+    <string>Remember This finds your Mac on the local network and sends it the text you choose.</string>
     <key>NSBonjourServices</key>
     <array>
         <string>_rememberthis._tcp</string>

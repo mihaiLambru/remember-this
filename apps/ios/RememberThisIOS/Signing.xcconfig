@@ -1,0 +1,9 @@
+// To install on an iPhone, put your own values in Signing.local.xcconfig, which
+// git ignores:
+//
+//   DEVELOPMENT_TEAM = ABCDE12345
+//   APP_BUNDLE_ID = com.example.rememberthis
+//
+// The second line is only needed if the default identifier is already taken.
+APP_BUNDLE_ID = app.rememberthis.ios
+#include? "Signing.local.xcconfig"

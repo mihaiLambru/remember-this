@@ -3,8 +3,10 @@ import PackageDescription
 
 let package = Package(
     name: "RememberThis",
-    platforms: [.macOS(.v14)],
+    platforms: [.macOS(.v14), .iOS(.v17)],
     products: [
+        // Used by the iOS app.
+        .library(name: "RememberThisClient", targets: ["RememberThisClient"]),
         .executable(name: "RememberThis", targets: ["RememberThis"]),
         .executable(name: "RememberThisUnitTests", targets: ["RememberThisUnitTests"])
     ],
@@ -17,12 +19,17 @@ let package = Package(
             name: "RememberThisProtocol",
             dependencies: [.product(name: "SwiftProtobuf", package: "swift-protobuf")]
         ),
+        .target(
+            name: "RememberThisClient",
+            dependencies: ["RememberThisProtocol", .product(name: "SwiftProtobuf", package: "swift-protobuf")]
+        ),
         .executableTarget(name: "RememberThis", dependencies: ["RememberThisCore", "RememberThisProtocol"]),
         .executableTarget(
             name: "RememberThisUnitTests",
             dependencies: ["RememberThisCore"],
             path: "Tests/RememberThisTests"
         ),
-        .testTarget(name: "RememberThisCoreTests", dependencies: ["RememberThisCore"])
+        .testTarget(name: "RememberThisCoreTests", dependencies: ["RememberThisCore"]),
+        .testTarget(name: "RememberThisClientTests", dependencies: ["RememberThisClient", "RememberThisProtocol", "RememberThis"])
     ]
 )

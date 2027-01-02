@@ -18,6 +18,7 @@ xcuserdata/
 *.pfx
 *.mobileprovision
 *.keystore
+Signing.local.xcconfig
 
 # Android
 .gradle/

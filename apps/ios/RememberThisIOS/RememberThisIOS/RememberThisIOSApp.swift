@@ -4,7 +4,7 @@ import SwiftUI
 struct RememberThisIOSApp: App {
     var body: some Scene {
         WindowGroup {
-            EmptyActivityView()
+            Text("Remember This").task { await Spike.run() }
         }
     }
 }
