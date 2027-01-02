@@ -8,7 +8,7 @@ permissions:
 jobs:
   client:
     runs-on: macos-latest
-    timeout-minutes: 20
+    timeout-minutes: 8
     defaults:
       run:
         working-directory: apps/macos
@@ -17,28 +17,43 @@ jobs:
       - run: swift test
         env:
           RT_RECEIVER_TESTS: '1'
-  simulator:
+  mac-app:
     runs-on: macos-latest
-    timeout-minutes: 25
+    timeout-minutes: 8
     steps:
       - uses: actions/checkout@v5
-      - name: Build both apps
+      - run: cd apps/macos && bash scripts/build-app.sh && codesign --force --sign - "build/Remember This.app" && tar -C build -czf ../../mac.tgz "Remember This.app"
+      - uses: actions/upload-artifact@v7
+        with: { name: mac-app, path: mac.tgz }
+  ios-app:
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - working-directory: apps/ios/RememberThisIOS
         run: |
-          (cd apps/macos && bash scripts/build-app.sh && codesign --force --sign - "build/Remember This.app") > mac.log 2>&1 & mac=$!
-          (xcrun simctl list runtimes; id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name | startswith("iPhone"))] | last | .udid'); echo "$id" > device; xcrun simctl boot "$id") > boot.log 2>&1 & boot=$!
-          cd apps/ios/RememberThisIOS
-          xcodebuild build -project RememberThisIOS.xcodeproj -scheme RememberThisIOS -sdk iphonesimulator \
-            -configuration Debug -derivedDataPath build CODE_SIGN_IDENTITY=- -quiet || { cat "$GITHUB_WORKSPACE/mac.log"; exit 1; }
-          wait $mac || { cat "$GITHUB_WORKSPACE/mac.log"; exit 1; }
-          wait $boot || { cat "$GITHUB_WORKSPACE/boot.log"; exit 1; }
-          cat "$GITHUB_WORKSPACE/boot.log"
-      - name: Pair and send
-        run: |
-          id=$(cat device); xcrun simctl bootstatus "$id"; xcrun simctl list devices booted
+          xcodebuild build -project RememberThisIOS.xcodeproj -scheme RememberThisIOS -destination 'generic/platform=iOS Simulator' \
+            -configuration Debug -derivedDataPath build CODE_SIGN_IDENTITY=- ARCHS=arm64 SDK_STAT_CACHE_ENABLE=NO \
+            | grep -vE '^ +(cd|export|/Applications|builtin-)|^$' | cut -c1-300
+          [ "${PIPESTATUS[0]}" = 0 ]
+          tar -C build/Build/Products/Debug-iphonesimulator -czf ../../../ios.tgz "Remember This.app"
+      - uses: actions/upload-artifact@v7
+        with: { name: ios-app, path: ios.tgz }
+  send:
+    needs: [mac-app, ios-app]
+    runs-on: macos-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/download-artifact@v7
+        with: { merge-multiple: true }
+      - run: |
+          tar xzf mac.tgz; mkdir ios; tar -C ios -xzf ios.tgz
+          id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name == "iPhone 17 Pro")] | last | .udid')
+          xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" | tail -1; xcrun simctl list devices booted
           export RT_SPIKE_URI_FILE="$PWD/uri"
-          "apps/macos/build/Remember This.app/Contents/MacOS/RememberThis" & 
+          "Remember This.app/Contents/MacOS/RememberThis" &
           for _ in $(seq 60); do [ -s uri ] && break; sleep 1; done
-          xcrun simctl install "$id" "apps/ios/RememberThisIOS/build/Build/Products/Debug-iphonesimulator/Remember This.app"
+          xcrun simctl install "$id" "ios/Remember This.app"
           export SIMCTL_CHILD_RT_SPIKE_URI="$(cat uri)" SIMCTL_CHILD_RT_SPIKE_TEXT="Mâine la ora 9, lângă gară 📓"
           xcrun simctl launch --stdout="$PWD/out.log" --stderr="$PWD/err.log" "$id" app.rememberthis.ios
           for _ in $(seq 40); do grep -qE "SPIKE (OK|FAILED)" out.log && break; sleep 1; done

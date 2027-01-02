@@ -25,6 +25,7 @@ public struct DiscoveredMac: Hashable, Sendable {
 @MainActor @Observable
 public final class MacBrowser {
     public private(set) var isLocalNetworkDenied = false
+    public var isRunning: Bool { browser != nil }
     private var discovered: [DiscoveredMac] = []
     @ObservationIgnored private var browser: NWBrowser?
 
@@ -74,6 +75,8 @@ public final class MacBrowser {
             isLocalNetworkDenied = false
         case .waiting(.dns(let code)) where Int(code) == kDNSServiceErr_PolicyDenied:
             isLocalNetworkDenied = true
+        case .failed:
+            stop()
         default:
             break
         }
