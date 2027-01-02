@@ -11,7 +11,7 @@ devices can reach each other.
 | --- | --- | --- |
 | Android | Bonjour (`_rememberthis._tcp`) on the local network | Scans the QR code |
 | Linux CLI (`rt`) | An address typed by the user (LAN or private VPN) | Takes the pairing code as pasted text |
-| iOS | Not implemented; the Xcode project is a placeholder | — |
+| iOS | Bonjour (`_rememberthis._tcp`) on the local network | Scans the QR code |
 
 Only text is delivered. Images and files are described by the protocol schemas
 but have no sending or receiving pipeline.
@@ -50,7 +50,7 @@ The receiver accepts `localhost`, `::1`, private-range, link-local IPv6 and
 
 See [data storage](security.md#where-data-is-stored).
 
-## Product states (Android)
+## Product states (phones)
 
 - **Reachable**: a stored pairing has a matching Bonjour advertisement.
 - **Unavailable**: the Mac is offline, the receiver is not running, local

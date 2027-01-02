@@ -29,12 +29,11 @@ required.
 
 ## Key storage and lifecycle
 
-Use Keychain records for all private signing keys and TLS private keys. The iOS pairing
-record is AES-GCM encrypted before being written to the App Group container;
-its encryption key is a Keychain record shared by the app and Share extension.
-On iOS use `kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly`
-for receiver-needed material; use stronger user-presence protection only if it
-does not prevent the promised automatic local delivery. On macOS use Keychain
+Use Keychain records for all private signing keys and TLS private keys. On iOS the
+identity and the pairings are one Keychain record, shared by the app and its Share
+extension through an access group, with
+`kSecAttrAccessibleWhenUnlockedThisDeviceOnly`: iOS only sends, and only while the
+user is looking at it. On macOS use Keychain
 with an app-specific access group and no plaintext exports. Prefer Secure
 Enclave-backed keys where the chosen key algorithm and TLS integration support
 them, while keeping the protocol compatible with devices where they do not.

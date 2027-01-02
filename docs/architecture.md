@@ -12,19 +12,26 @@ for discovery, encrypted preferences for identity and pairings, and OkHttp in
 `TransferClient` for both pairing and sharing. `ShareActivity` always requires
 the user to choose a reachable paired Mac.
 
+The iOS app in `apps/ios` shares Swift code with the Mac through two libraries in
+`apps/macos/Package.swift`: `RememberThisClient` (invitation parsing, pinned
+WebSocket, pairing, sending, Bonjour) and `RememberThisDesign` (the notebook look).
+The app scans the QR code and sends copied text; the `RememberThisShare`
+extension sends text and links from other apps. Both read one Keychain item that
+holds the identity and pairings, and both wait for the user to choose the Mac.
+
 The Go CLI in `apps/linux` speaks the same pairing and text protocol as Android.
 It skips Bonjour: the user gives an address, and the receiver listens on the
 fixed port 47653.
 
-The Mac and Android apps share one notebook look and follow the system's light or
-dark mode. `packages/design` holds the palette, fonts and icon; each app draws its
-own outlines (`Design/` on Mac, `Notebook*.kt` on Android) from seeded points
-(`SketchGeometry`).
+The Mac, iPhone and Android apps share one notebook look and follow the system's
+light or dark mode. `packages/design` holds the palette, fonts and icon; outlines
+are drawn in code (`RememberThisDesign` on Mac and iOS, `Notebook*.kt` on Android)
+from seeded points (`SketchGeometry`).
 
 ## Discovery and pairing
 
-The steps below name Android. `rt` does the same, except that it receives the
-invitation as pasted text and connects to a typed address.
+The steps below name Android; the iPhone does the same. So does `rt`, except that
+it receives the invitation as pasted text and connects to a typed address.
 
 Mac advertises `_rememberthis._tcp` with TXT fields `v=2`, `id`, `fp` (SPKI
 SHA-256, base64url), and `transport=wss`. Android filters by version, ID and pin.

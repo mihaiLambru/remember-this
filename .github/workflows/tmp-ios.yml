@@ -17,6 +17,8 @@ jobs:
       - run: swift test
         env:
           RT_RECEIVER_TESTS: '1'
+      - if: always()
+        run: log show --last 4m --info --debug --predicate 'process == "xctest" AND subsystem == "com.apple.network"' | grep -iE "ws|websocket|http|error|reject|fail|waiting" | cut -c1-260 | head -150
   mac-app:
     runs-on: macos-latest
     timeout-minutes: 8

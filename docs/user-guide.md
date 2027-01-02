@@ -17,14 +17,15 @@ history is separate from deleting pairing records. Clipboard history is stored
 locally without application-level encryption; avoid retaining passwords or other
 sensitive material. See [data storage](security.md#where-data-is-stored).
 
-## Pair an Android phone
+## Pair a phone
 
 1. Keep Remember This running on the Mac and connect both devices to the same
    local network. Guest Wi-Fi and client isolation can prevent discovery.
-2. Open Mac **Settings → Pair iPhone…**. This older label also opens the Android
-   pairing invitation. Generate a fresh QR if the previous one has expired.
-3. On Android, tap **Pair Mac**, grant camera permission, and scan the QR.
-   Android 13+ also requests Nearby Wi-Fi permission during this flow.
+2. Open Mac **Settings → Pair iPhone…**. This label also serves Android. Generate
+   a fresh QR if the previous one has expired.
+3. On the phone, tap **Pair Mac**, allow the camera, and scan the QR. Android 13+
+   also requests Nearby Wi-Fi permission during this flow. The iPhone asks for
+   local network access after the first scan; without it, it cannot find the Mac.
 4. Wait for **Mac ready to pair** and tap **Pair with this Mac**.
 5. Confirm that the Mac appears under **Paired Macs**. **Available on this local
    network** means discovery currently sees its stored identity.
@@ -36,14 +37,18 @@ pair again using a fresh QR from the matching Mac build.
 
 ## Send text to Mac
 
-1. In an Android app, share plain text or a link as text.
-2. Select **Remember This** in the Android share chooser.
+1. In any app on the phone, share plain text or a link.
+2. Select **Remember This** in the share menu. On an iPhone it may first have to
+   be turned on under **More**.
 3. Wait for paired Macs to be discovered, then select **Send to …**.
 4. Keep the share screen open until it reports success or failure.
 5. Paste on the Mac with `⌘V`, or inspect its clipboard history.
 
-Only text delivery is implemented. Images, documents, and multiple files may
-appear as share options but return an unsupported-streaming error. There is no
+On an iPhone you can also send what you copied: open Remember This and tap
+**Paste** on the card of an available Mac. The text is sent at once.
+
+Only text delivery is implemented. On Android, images, documents, and multiple
+files may appear as share options but return an unsupported-streaming error. There is no
 offline queue, background retry, automatic target selection, or Mac-to-phone
 delivery UI.
 
@@ -68,7 +73,7 @@ apps mark as concealed (such as password managers) is no longer recorded.
 
 ## Remove a pairing
 
-Tap the delete icon beside a Mac on Android to remove its local pairing record.
+Tap the delete icon beside a Mac on the phone to remove its local pairing record.
 This does **not** revoke that phone on the Mac. Receiver-side paired-device
 management and revocation are still outstanding; see [security limitations](security.md#remaining-work).
 
@@ -84,6 +89,17 @@ management and revocation are still outstanding; see [security limitations](secu
 
 If Settings on the Mac shows **Unable to start local receiver**, another program
 or a second copy of the app may be using port 47653.
+
+## Troubleshooting iPhone
+
+| Symptom | Checks |
+| --- | --- |
+| The app no longer opens | Apps installed with a free Apple ID expire after 7 days. [Install it again](development.md#ios) over the old one; pairings are kept. |
+| The camera or the local network is not allowed | Use **Open Settings** in the app and turn on Camera or Local Network. |
+| **Looking for this Mac…** does not end | Keep Remember This open on the Mac and both devices on the same Wi-Fi, without a VPN on the phone. Guest networks and client isolation block discovery. |
+| The Mac closed the connection | While pairing, keep the Mac's pairing window open and scan a new code. While sending, the Mac may no longer know this iPhone: pair it again. |
+| The Mac's identity does not match | The Mac has a new identity, or another machine answered. Check which one before pairing again. |
+| Remember This is missing from the share menu | It appears only for text and links. Turn it on under **More**. |
 
 ## Troubleshooting Android
 

@@ -1,6 +1,6 @@
 # Security and data storage
 
-This describes the current macOS, Android and Linux CLI code, not a security
+This describes the current macOS, iOS, Android and Linux CLI code, not a security
 certification.
 The hardening goal is incomplete. Latest physical pairing and signed transfer
 validation is pending; a successful build or QR unit test does not prove it.
@@ -24,6 +24,10 @@ validation is pending; a successful build or QR unit test does not prove it.
   filtering attempts to restrict peers to private/link-local addresses.
 - The Linux CLI requires TLS 1.3, checks the SPKI pin during the handshake and
   verifies the Mac's signatures. It trusts the pairing code, not the address.
+- The iOS client requires TLS 1.3, checks the SPKI pin during the handshake, turns
+  off TLS session resumption so that the check always runs, and verifies the
+  Mac's signatures and the receipt's transfer ID. Connecting and each reply have a
+  10-second deadline, and messages over 1 MiB are refused before decoding.
 - The Mac accepts `localhost`, `::1` (not IPv4 `127.0.0.1`), private-range,
   link-local IPv6 and 100.64.0.0/10 peers.
 - The copied pairing code is marked concealed and skipped by clipboard history.
@@ -42,10 +46,11 @@ validation is pending; a successful build or QR unit test does not prove it.
 | Linux CLI identity and pairing | `~/.config/remember-this/` (directory 0700, files 0600), **not encrypted** |
 | Android identity | Ed25519 PKCS#8 key and device UUID in encrypted preferences `remember-this-device-identity-v2`, protected by an Android Keystore AES-256-GCM master key |
 | Android paired Macs | Encrypted preferences `remember-this-pairings` protected by a Keystore master key; app backup disabled |
+| iOS identity and paired Macs | One Keychain item, service `app.rememberthis.ios.pairings`, readable only while the iPhone is unlocked and never synced or restored to another device; shared with the Share extension through a Keychain access group |
 | QR secret | Mac memory and the invitation QR; not a durable pairing credential |
 
-Android's Ed25519 key is a software key encrypted by Keystore, not a
-non-exportable hardware Ed25519 key. Provider availability must be tested across
+The Ed25519 keys on Android and iOS are software keys protected by the system key
+store, not non-exportable hardware keys. Provider availability must be tested across
 the Android 10+ device/OS range.
 
 Mac TLS generation invokes `/usr/bin/openssl`, writes an unencrypted temporary
@@ -58,9 +63,10 @@ Android clears old pairings on initialization with protocol marker 2. Mac delete
 legacy Keychain pairing services and reads v4 records. Old interim UserDefaults
 pairing data is not actively cleared. Re-pair after the security migration.
 
-Android's delete button removes local trust only; it does not revoke the phone
-on Mac. Clearing clipboard history does not remove identities or pairings.
-Clearing Android app data requires re-pairing. Deleting the Mac bundle should
+The delete button on Android and iOS removes local trust only; it does not revoke
+the phone on Mac. Clearing clipboard history does not remove identities or pairings.
+Clearing Android app data requires re-pairing. iOS can keep the Keychain item, and
+so the identity and pairings, after the app is deleted. Deleting the Mac bundle should
 not be assumed to delete Keychain records.
 
 ## Remaining work
@@ -83,9 +89,11 @@ not be assumed to delete Keychain records.
 - Receipts are recorded before an asynchronous clipboard update. A crash can
   reject a retry without applying text; success is not durable proof that the
   clipboard changed. The receipt list is not capacity-bounded within 24 hours.
-- Keychain read errors are treated as missing records. Storage failure handling,
-  secure TLS-key creation, cross-language signing fixtures, adversarial tests,
-  hardware persistence tests, and a complete security review remain outstanding.
+- On the Mac, Keychain read errors are treated as missing records. iOS reports them
+  and keeps the existing identity.
+- Mac storage failure handling, secure TLS-key creation, cross-language signing
+  fixtures, adversarial tests, hardware persistence tests, and a complete security
+  review remain outstanding.
 
 Avoid including QR values, private keys, pairing records or clipboard contents
 in diagnostics and bug reports.

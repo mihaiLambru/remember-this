@@ -80,6 +80,48 @@ and must be signed before installation/distribution. Instrumented tests, when
 present, run via `./gradlew connectedDebugAndroidTest` on an emulator or device.
 The current small unit-test suite is not proof of end-to-end security.
 
+## iOS
+
+The app in `apps/ios/RememberThisIOS` needs full Xcode 16 or later, recent enough
+for the iOS version of your iPhone. It uses the Swift package in `apps/macos`, so
+changes there affect both apps.
+
+To install it on an iPhone with a free Apple ID:
+
+1. In Xcode, open **Settings → Accounts**, add your Apple ID, then choose **Manage
+   Certificates → + → Apple Development**.
+2. Create `apps/ios/RememberThisIOS/Signing.local.xcconfig`, which git ignores,
+   with your team ID. To find the ID, open Keychain Access, double-click the new
+   *Apple Development* certificate and read **Organizational Unit**.
+
+   ```text
+   DEVELOPMENT_TEAM = ABCDE12345
+   ```
+
+   If Xcode says the identifier `app.rememberthis.ios` is not available, also add
+   one of your own, such as `APP_BUNDLE_ID = com.example.rememberthis`.
+3. Connect the iPhone by cable, unlock it and trust the Mac. Turn on **Settings →
+   Privacy & Security → Developer Mode** on the iPhone, which restarts it.
+4. Open `RememberThisIOS.xcodeproj`, choose your iPhone next to the
+   `RememberThisIOS` scheme and press **Run** (`⌘R`).
+5. The first time, allow the app on the iPhone in **Settings → General → VPN &
+   Device Management**, then open it.
+
+With a free Apple ID the app stops opening after 7 days. Run it again from Xcode
+to renew it; do not delete it first, or you may have to pair again.
+
+To only check that it compiles, without an Apple ID:
+
+```sh
+cd apps/ios/RememberThisIOS
+xcodebuild build -project RememberThisIOS.xcodeproj -scheme RememberThisIOS \
+  -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO
+```
+
+The shared client is tested in `apps/macos` with `swift test`. The tests that talk
+to the real Mac receiver use the Keychain items and the port of the installed app,
+so they run only with `RT_RECEIVER_TESTS=1`, as in CI.
+
 ## Linux CLI
 
 ```sh
@@ -94,8 +136,8 @@ compatibility with the Swift receiver.
 ## Shared design
 
 [`packages/design`](../packages/design/README.md) holds the palette, the fonts and
-the app icon used by the Mac and Android apps. The colors are repeated in Swift and
-Kotlin; change them together. No script renders `app-icon.svg`:
+the app icon used by the Mac, iPhone and Android apps. The colors are repeated in
+Swift and Kotlin; change them together. No script renders `app-icon.svg`:
 export it at each size in `apps/macos/Resources/AppIcon.iconset`, then run
 
 ```sh
@@ -103,7 +145,9 @@ cd apps/macos
 swift scripts/create-icns.swift Resources/AppIcon.iconset Resources/AppIcon.icns
 ```
 
-On Android, repeat path changes in `res/drawable/app_icon_*.xml`.
+On Android, repeat path changes in `res/drawable/app_icon_*.xml`. For iOS, export
+the drawing without its border and rounded corners (`viewBox="100 100 824 824"`) as
+an opaque 1024 × 1024 PNG in `Assets.xcassets/AppIcon.appiconset`.
 
 ## Shared protocol generation
 
@@ -136,18 +180,19 @@ major version is 2. Do not infer runtime compatibility from that namespace.
 `.github/workflows/ci.yml` runs on main pushes, pull requests, and manual dispatch:
 
 - Protocol: `buf lint`.
-- macOS: Swift tests and the standalone unit-test executable, then application archive.
-- iOS: unsigned Simulator build of the placeholder project.
+- macOS: Swift tests, including the shared client against the real receiver, and
+  the standalone unit-test executable, then application archive.
+- iOS: unsigned Simulator build.
 - Android: JDK 21, `test assembleRelease`, unsigned APK upload.
 - Linux: `go vet`, `go test`, amd64/arm64 builds, binaries uploaded as an artifact.
 
 Artifacts expire after 14 days. `.github/workflows/release.yml` accepts `vX.Y.Z`
 tags and publishes the macOS zip/checksum and the Linux
 `rt` binaries with checksums to GitHub Releases. It does not build or attach an
-Android APK or anything for iOS.
+Android APK or anything for iOS: a free Apple ID cannot distribute apps.
 
-Two CI jobs currently fail: `ios` (Swift compile errors in the placeholder) and
-`protocol` (`buf lint` expects the schemas under `rememberthis/protocol/v1/`).
+The `protocol` CI job currently fails (`buf lint` expects the schemas under
+`rememberthis/protocol/v1/`).
 
 ## Manual verification still required
 
@@ -155,6 +200,7 @@ Use matching builds and a new QR after protocol changes. Verify pairing, signed
 text transfer, restart persistence, pin-change rejection, expired/used QR
 rejection, unknown phone rejection, replay rejection, oversized-frame rejection,
 and discovery after a Wi-Fi/IP change. Verify Android Ed25519 provider support on
-each supported OS/device family. For `rt`, verify connect and send over both the
+each supported OS/device family. On an iPhone, verify both permission prompts and
+their refusal, sharing from Safari and Notes, and pasting. For `rt`, verify connect and send over both the
 local network and a VPN, and again after restarting the Mac app. Physical
 pairing/transfer confirmation is pending; consult [security limitations](security.md#remaining-work).

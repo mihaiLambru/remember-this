@@ -1,6 +1,6 @@
 # Notebook design
 
-Shared look of the Mac and Android apps: paper, a red margin line, handwritten
+Shared look of the Mac, iPhone and Android apps: paper, a red margin line, handwritten
 labels and outlines that are slightly uneven.
 
 ## Palette
@@ -16,8 +16,8 @@ labels and outlines that are slightly uneven.
 | Pen (accent) | `2F5FA8` | `9CC3FF` |
 | Red pen (delete, errors) | `B3362B` | `FF9A8C` |
 
-The values are repeated in `apps/macos/Sources/RememberThis/Design/NotebookTheme.swift`
-and `apps/android/app/src/main/java/app/rememberthis/android/NotebookTheme.kt`;
+The values are repeated in `apps/macos/Sources/RememberThisDesign/NotebookTheme.swift`
+(Mac and iPhone) and `apps/android/app/src/main/java/app/rememberthis/android/NotebookTheme.kt`;
 change all three together. Text must keep a contrast of at least 4.5:1 on both
 paper and marker. The Android test `NotebookTest` checks this.
 
@@ -31,5 +31,6 @@ paper and marker. The Android test `NotebookTest` checks this.
 ## Files
 
 - `res/font/`: Patrick Hand (labels) and Caveat Bold (titles). Android uses `res/`
-  as a resource folder; the Mac build copies the fonts into the app bundle.
+  as a resource folder; the Mac build and the Xcode project copy the fonts into
+  their bundles.
 - `licenses/`: the SIL Open Font License of each font.

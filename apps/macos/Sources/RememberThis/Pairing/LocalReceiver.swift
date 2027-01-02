@@ -22,6 +22,7 @@ import RememberThisProtocol
         let parameters = NWParameters(tls: tls, tcp: NWProtocolTCP.Options())
         let ws = NWProtocolWebSocket.Options(); ws.maximumMessageSize = 1_048_576
         ws.setClientRequestHandler(.main) { protocols, headers in
+            print("DIAG server request \(protocols) \(headers)") // TEMPORARY
             let h = Dictionary(uniqueKeysWithValues: headers.map { ($0.name.lowercased(), $0.value) })
             return protocols.contains("rememberthis.v2") && ["/v2/pair", "/v2/transfer"].contains(h["x-remember-this-path"] ?? "") ? .init(status: .accept, subprotocol: "rememberthis.v2", additionalHeaders: nil) : .init(status: .reject, subprotocol: nil, additionalHeaders: nil)
         }
@@ -45,6 +46,7 @@ import RememberThisProtocol
     func stop() { listener?.cancel(); listener = nil; status = "Local receiver stopped" }
 
     private func begin(_ c: NWConnection, _ accept: @escaping @Sendable (RTPairingRequest)->RTPairingResult?, _ signer: @escaping @Sendable (Data)->Data, _ text: @escaping @Sendable (String)->Void) {
+        c.stateUpdateHandler = { print("DIAG server connection \($0)") } // TEMPORARY
         c.start(queue: .main)
         guard case .hostPort(let host, _) = c.endpoint, PeerAddress.isAllowed(host.debugDescription) else { c.cancel(); return }
         receive(c) { [weak self] e in

@@ -1,31 +1,23 @@
 # Remember This for iOS
 
-**Placeholder: iOS support is not implemented.** The project does not currently
-compile and is not part of releases. The rest of this page describes what the
-app is meant to do: QR pairing with a Remember This Mac, Bonjour discovery of
-paired Macs, and a Share extension that sends text to a reachable paired Mac.
+Sends text from an iPhone to a paired Mac on the same local network: from the
+Share menu of any app, or by pasting what you copied. iOS 17 or later.
 
-The app uses the local network only. It needs the Camera permission to scan a
-pairing QR code and Local Network permission to discover and connect to Macs.
-Pairing records are encrypted before they are shared with the Share extension.
+- How to use it: [user guide](../../../docs/user-guide.md#pair-a-phone).
+- How to install it on your iPhone: [development](../../../docs/development.md#ios).
 
-For the cross-platform flow and current limitations, see the repository’s
-[local-sharing documentation](../../../docs/local-sharing.md).
+## Layout
 
-## Build
+| Folder | Contents |
+| --- | --- |
+| `RememberThisIOS/` | The app: paired Macs, QR scanner, paste button |
+| `RememberThisShare/` | The Share extension |
+| `Shared/` | Keychain storage and views used by both |
 
-Open `RememberThisIOS.xcodeproj` in Xcode and run the `RememberThisIOS` scheme,
-or build a simulator binary from the command line:
+The protocol client (`RememberThisClient`) and the notebook look
+(`RememberThisDesign`) are Swift packages in [`apps/macos`](../../macos), shared
+with the Mac app and tested there. Folders are synchronized with Xcode, so new
+files join their target by themselves. The fonts come from `packages/design`.
 
-```sh
-xcodebuild build \
-  -project RememberThisIOS.xcodeproj \
-  -scheme RememberThisIOS \
-  -sdk iphonesimulator \
-  -configuration Debug \
-  CODE_SIGNING_ALLOWED=NO
-```
-
-Use a physical iPhone before release: simulator testing cannot prove camera
-access, Bonjour discovery, local-network permission, Keychain access-group
-sharing, or Share-extension delivery.
+The simulator has no camera and does not ask for local network access. Pairing,
+both permissions and the Share extension need a real iPhone.

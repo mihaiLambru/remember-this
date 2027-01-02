@@ -1,6 +1,6 @@
 # Local discovery and transport (v2)
 
-> Wire rules below match the macOS receiver, Android and the Linux CLI where they
+> Wire rules below match the macOS receiver, iOS, Android and the Linux CLI where they
 > describe pairing and text. File transfer, deadlines and replay caches marked
 > "planned" are not implemented; see [security status](../../docs/security.md).
 

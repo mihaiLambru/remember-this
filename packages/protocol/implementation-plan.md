@@ -1,7 +1,7 @@
 # Local sharing implementation plan
 
-> This is the original plan, centred on an iOS sender that is not implemented.
-> For what exists today see [local sharing](../../docs/local-sharing.md).
+> This is the original plan, centred on an iOS sender. The iOS app now sends text;
+> images, files, revocation and the menu-bar lifecycle are not implemented. For what exists today see [local sharing](../../docs/local-sharing.md).
 
 ## Components
 
@@ -76,8 +76,8 @@ behavior, and login-item behavior; simulators alone are insufficient.
   `CryptoKit`/Security and `Network.framework` on the minimum iOS/macOS versions.
 - Add the iOS local-network privacy usage description and Bonjour service type
   entries; add any required macOS sandbox/network entitlements.
-- Establish the Share extension's App Group only for short-lived handoff data,
-  never for plaintext long-term keys or transfer payload retention.
+- Share only a Keychain access group between the iOS app and its Share extension.
+  No App Group is needed, and no transfer payload is stored.
 - Validate whether the app's chosen login-item approach is appropriate for its
   distribution channel and minimum macOS version.
 - Decide and document the initial MIME allow-list before accepting non-text
