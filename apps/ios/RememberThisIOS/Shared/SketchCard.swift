@@ -17,6 +17,28 @@ struct SketchCard<Content: View>: View {
     }
 }
 
+/// A title with a Cancel button, stacked when large text leaves no room for both.
+struct CancelHeader: View {
+    let title: String
+    let cancel: () -> Void
+
+    var body: some View {
+        let heading = NotebookTitle(title, size: 34)
+        let button = Button("Cancel", action: cancel).buttonStyle(DoodleButtonStyle())
+        ViewThatFits(in: .horizontal) {
+            HStack(alignment: .top) {
+                heading
+                Spacer()
+                button
+            }
+            VStack(alignment: .leading, spacing: 14) {
+                button
+                heading
+            }
+        }
+    }
+}
+
 extension PairedMac {
     /// Keeps the outline of a card the same between redraws.
     var seed: UInt64 { UUID(uuidString: id).map(SketchGeometry.seed) ?? 1 }

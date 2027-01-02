@@ -26,6 +26,8 @@ struct MainView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .notebookPadding()
         }
+        // Ends the scroll view below the status bar, so text never runs under the clock.
+        .padding(.top, 1)
         .safeAreaInset(edge: .bottom, alignment: .trailing) {
             Button { isScanning = true } label: {
                 Label { Text("Pair Mac") } icon: { DoodleIcon(kind: .qrCode, size: 24) }

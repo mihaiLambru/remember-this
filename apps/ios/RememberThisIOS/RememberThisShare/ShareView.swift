@@ -10,13 +10,8 @@ struct ShareView: View {
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 20) {
-                HStack(alignment: .top) {
-                    NotebookTitle("Send to Mac", size: 34)
-                    Spacer()
-                    Button("Cancel") { close(false) }
-                        .buttonStyle(DoodleButtonStyle())
-                        .disabled(model.delivery != .idle)
-                }
+                CancelHeader(title: "Send to Mac") { close(false) }
+                    .disabled(model.delivery != .idle)
                 preview
                 if let problem = model.problem {
                     Text(problem).foregroundStyle(Notebook.redPen)
@@ -77,7 +72,9 @@ struct ShareView: View {
             } else {
                 ForEach(model.reachableMacs) { mac in
                     Button { send(to: mac) } label: {
-                        Text("Send to \(mac.name)").frame(maxWidth: .infinity)
+                        Text("Send to \(mac.name)")
+                            .multilineTextAlignment(.center)
+                            .frame(maxWidth: .infinity)
                     }
                     .buttonStyle(DoodleButtonStyle(isProminent: true))
                 }

@@ -13,12 +13,7 @@ struct ScannerView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
-            HStack {
-                NotebookTitle("Pair Mac", size: 34)
-                Spacer()
-                Button("Cancel") { dismiss() }
-                    .buttonStyle(DoodleButtonStyle())
-            }
+            CancelHeader(title: "Pair Mac") { dismiss() }
             switch access {
             case .authorized:
                 Text("On the Mac, open Remember This → Settings → Pair iPhone and scan the code it shows.")
