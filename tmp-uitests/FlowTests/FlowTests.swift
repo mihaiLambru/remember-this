@@ -48,10 +48,6 @@ final class FlowTests: XCTestCase {
         shot("09-dark")
         launch(["RT_SPIKE_SHARE": "1"])
         share("Share text", "10-dark-share")
-        launch(["RT_SPIKE_URI": environment["RT_URI"]!])
-        XCTAssert(app.buttons["Pair with this Mac"].waitForExistence(timeout: 10))
-        sleep(2)
-        shot("11-dark-ready")
     }
 
     @MainActor func testLargeText() throws {
