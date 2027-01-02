@@ -17,11 +17,6 @@ jobs:
       - run: bash scripts/build-app.sh && codesign --verify --deep --strict "build/Remember This.app" && codesign --force --sign - "build/Remember This.app" && tar -C build -czf ../../mac.tgz "Remember This.app"
       - uses: actions/upload-artifact@v7
         with: { name: mac-app, path: mac.tgz }
-      - run: swift test
-        env:
-          RT_RECEIVER_TESTS: '1'
-      - if: always()
-        run: swift run RememberThisUnitTests
       - if: always()
         run: |
           mkdir -p shots
@@ -31,6 +26,11 @@ jobs:
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: mac-shots, path: apps/macos/shots/ }
+      - run: swift test
+        env:
+          RT_RECEIVER_TESTS: '1'
+      - if: always()
+        run: swift run RememberThisUnitTests
   ios:
     runs-on: macos-latest
     timeout-minutes: 15
