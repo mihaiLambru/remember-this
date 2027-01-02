@@ -1,0 +1,20 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {};
+	objectVersion = 77;
+	objects = {
+		B10000000000000000000001 = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = FlowTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B10000000000000000000002 = {isa = PBXFileSystemSynchronizedRootGroup; path = FlowTests; sourceTree = "<group>"; };
+		B10000000000000000000003 = {isa = PBXGroup; children = (B10000000000000000000002, B10000000000000000000004, ); sourceTree = "<group>"; };
+		B10000000000000000000004 = {isa = PBXGroup; children = (B10000000000000000000001, ); name = Products; sourceTree = "<group>"; };
+		B10000000000000000000005 = {isa = PBXNativeTarget; buildConfigurationList = B10000000000000000000008; buildPhases = (B10000000000000000000006, ); buildRules = (); dependencies = (); fileSystemSynchronizedGroups = (B10000000000000000000002, ); name = FlowTests; productName = FlowTests; productReference = B10000000000000000000001; productType = "com.apple.product-type.bundle.ui-testing"; };
+		B10000000000000000000006 = {isa = PBXSourcesBuildPhase; buildActionMask = 2147483647; files = (); runOnlyForDeploymentPostprocessing = 0; };
+		B10000000000000000000007 = {isa = PBXProject; attributes = {LastUpgradeCheck = 1600; }; buildConfigurationList = B10000000000000000000009; developmentRegion = en; hasScannedForEncodings = 0; knownRegions = (en, Base, ); mainGroup = B10000000000000000000003; preferredProjectObjectVersion = 77; productRefGroup = B10000000000000000000004; projectDirPath = ""; projectRoot = ""; targets = (B10000000000000000000005, ); };
+		B10000000000000000000008 = {isa = XCConfigurationList; buildConfigurations = (B1000000000000000000000A, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+		B10000000000000000000009 = {isa = XCConfigurationList; buildConfigurations = (B1000000000000000000000B, ); defaultConfigurationIsVisible = 0; defaultConfigurationName = Debug; };
+		B1000000000000000000000A = {isa = XCBuildConfiguration; buildSettings = {CODE_SIGN_STYLE = Automatic; GENERATE_INFOPLIST_FILE = YES; PRODUCT_BUNDLE_IDENTIFIER = app.rememberthis.flowtests; PRODUCT_NAME = FlowTests; TARGETED_DEVICE_FAMILY = 1; }; name = Debug; };
+		B1000000000000000000000B = {isa = XCBuildConfiguration; buildSettings = {IPHONEOS_DEPLOYMENT_TARGET = 17.0; SDKROOT = iphoneos; SWIFT_VERSION = 5.0; ONLY_ACTIVE_ARCH = YES; }; name = Debug; };
+	};
+	rootObject = B10000000000000000000007;
+}

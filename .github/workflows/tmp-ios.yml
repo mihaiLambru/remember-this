@@ -38,28 +38,47 @@ jobs:
             -configuration Debug -derivedDataPath build CODE_SIGN_IDENTITY=- ARCHS=arm64 SDK_STAT_CACHE_ENABLE=NO \
             | grep -vE '^ +(cd|export|/Applications|builtin-)|^$' | cut -c1-300
           [ "${PIPESTATUS[0]}" = 0 ]
+          find . -name Package.resolved -not -path './build/*' -print -exec cat {} +
           tar -C build/Build/Products/Debug-iphonesimulator -czf ../../../ios.tgz "Remember This.app"
       - uses: actions/upload-artifact@v7
         with: { name: ios-app, path: ios.tgz }
-  send:
-    needs: [mac-app, ios-app]
+  ui-tests:
     runs-on: macos-latest
-    timeout-minutes: 10
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v5
+      - working-directory: tmp-uitests
+        run: |
+          xcodebuild build-for-testing -project UITests.xcodeproj -scheme FlowTests -destination 'generic/platform=iOS Simulator' \
+            -derivedDataPath build CODE_SIGN_IDENTITY=- ARCHS=arm64 SDK_STAT_CACHE_ENABLE=NO | tail -30
+          [ "${PIPESTATUS[0]}" = 0 ]
+          tar -C build/Build -czf ../uitests.tgz Products
+      - uses: actions/upload-artifact@v7
+        with: { name: uitests, path: uitests.tgz }
+  flow:
+    needs: [mac-app, ios-app, ui-tests]
+    runs-on: macos-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/download-artifact@v7
         with: { merge-multiple: true }
-      - run: |
-          tar xzf mac.tgz; mkdir ios; tar -C ios -xzf ios.tgz
+      - name: Walk through the app
+        run: |
+          tar xzf mac.tgz; mkdir ios shots; tar -C ios -xzf ios.tgz; tar xzf uitests.tgz
           id=$(xcrun simctl list devices available -j | jq -r '[.devices | to_entries[] | select(.key | contains("iOS")) | .value[] | select(.name == "iPhone 17 Pro")] | last | .udid')
           xcrun simctl boot "$id"; xcrun simctl bootstatus "$id" | tail -1; xcrun simctl list devices booted
-          export RT_SPIKE_URI_FILE="$PWD/uri"
-          "Remember This.app/Contents/MacOS/RememberThis" &
-          for _ in $(seq 60); do [ -s uri ] && break; sleep 1; done
           xcrun simctl install "$id" "ios/Remember This.app"
-          export SIMCTL_CHILD_RT_SPIKE_URI="$(cat uri)" SIMCTL_CHILD_RT_SPIKE_TEXT="Mâine la ora 9, lângă gară 📓"
-          xcrun simctl launch --stdout="$PWD/out.log" --stderr="$PWD/err.log" "$id" app.rememberthis.ios
-          for _ in $(seq 40); do grep -qE "SPIKE (OK|FAILED)" out.log && break; sleep 1; done
-          cat out.log; tail -20 err.log
-          echo "pasteboard: $(pbpaste)"
-          grep -q "SPIKE OK" out.log
-          [ "$(pbpaste)" = "$SIMCTL_CHILD_RT_SPIKE_TEXT" ]
+          RT_SPIKE_URI_FILE="$PWD/uri" "Remember This.app/Contents/MacOS/RememberThis" > mac.log 2>&1 &
+          for _ in $(seq 30); do [ -s uri ] && break; sleep 1; done
+          TEST_RUNNER_RT_URI="$(cat uri)" TEST_RUNNER_RT_SHOTS="$PWD/shots" xcodebuild test-without-building \
+            -xctestrun Products/*.xctestrun -destination "id=$id" > test.log 2>&1 || status=$?
+          grep -vE "^ *t = " test.log | tail -60 | cut -c1-400; grep -A150 TREE test.log | head -200 || true
+          cat mac.log | grep -v '^[.+]*$' | head -40
+          history=$(find ~/Library -name clipboard-history.json 2>/dev/null | head -1); echo "$history"
+          for text in "Din Paste: șțăîâ, mâine la 9 📓" "Din Share: șțăîâ, lângă gară 📓" "https://example.com/a?b=c"; do
+            jq -e --arg text "$text" '[.. | strings] | any(. == $text)' "$history" > /dev/null && echo "on the Mac: $text" || { echo "MISSING: $text"; status=1; }
+          done
+          exit "${status:-0}"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: shots, path: shots }

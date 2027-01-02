@@ -7,7 +7,7 @@ struct RememberThisIOSApp: App {
 
     var body: some Scene {
         WindowGroup {
-            MainView(model: model).task { await Spike.run() } // TEMPORARY
+            MainView(model: model).spike(model) // TEMPORARY
         }
         .onChange(of: scenePhase) { _, phase in
             switch phase {

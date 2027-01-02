@@ -11,11 +11,13 @@ struct Pairings: Codable {
     let identity: SenderIdentity
     var macs: [PairedMac]
 
-    private static let item: [CFString: Any] = [
-        kSecClass: kSecClassGenericPassword,
-        kSecAttrService: "app.rememberthis.ios.pairings",
-        kSecAttrAccount: "v2"
-    ]
+    private static var item: [CFString: Any] {
+        [
+            kSecClass: kSecClassGenericPassword,
+            kSecAttrService: "app.rememberthis.ios.pairings",
+            kSecAttrAccount: "v2"
+        ]
+    }
 
     /// Returns nil only if nothing was ever saved. Any other problem is an
     /// error: a new identity in its place would lose every pairing.

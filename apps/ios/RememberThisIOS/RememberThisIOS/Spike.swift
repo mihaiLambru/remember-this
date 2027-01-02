@@ -1,31 +1,22 @@
-// TEMPORARY: connection check against the real Mac app. Remove before merging.
-import Foundation
+// TEMPORARY: lets the UI test hand over a pairing code and open the share sheet.
 import RememberThisClient
+import SwiftUI
 
-@MainActor
-enum Spike {
-    static func run() async {
+extension View {
+    func spike(_ model: AppModel) -> some View {
         let environment = ProcessInfo.processInfo.environment
-        guard let uri = environment["RT_SPIKE_URI"], let text = environment["RT_SPIKE_TEXT"] else { return }
-        do {
-            let invitation = try Invitation(uri: uri)
-            let browser = MacBrowser()
-            browser.start()
-            for _ in 0..<200 where browser.endpoint(of: invitation) == nil { try await Task.sleep(for: .milliseconds(100)) }
-            guard let endpoint = browser.endpoint(of: invitation) else { return report("FAILED: not found by Bonjour") }
-            report("found \(endpoint)")
-            let sender = SenderIdentity()
-            let mac = try await MacClient.pair(with: invitation, at: endpoint, as: sender, deviceName: "Simulator")
-            report("paired with \(mac.name)")
-            try await MacClient.send(text, to: mac, at: endpoint, as: sender)
-            report("OK")
-        } catch {
-            report("FAILED: \(error) \(error.localizedDescription)")
+        return task {
+            guard let uri = environment["RT_SPIKE_URI"] else { return }
+            do { model.scanned(try Invitation(uri: uri)) } catch { model.notice = error.localizedDescription }
         }
-    }
-
-    private static func report(_ message: String) {
-        print("SPIKE \(message)")
-        fflush(stdout)
+        .overlay(alignment: .bottomLeading) {
+            if environment["RT_SPIKE_SHARE"] != nil {
+                VStack {
+                    ShareLink("Share text", item: "Din Share: șțăîâ, lângă gară 📓")
+                    ShareLink("Share link", item: URL(string: "https://example.com/a?b=c")!)
+                }
+                .padding(30)
+            }
+        }
     }
 }
