@@ -47,8 +47,10 @@ final class AppModel {
         defer { isPairing = false }
         do {
             guard loadPairings() else { return }
-            var updated = pairings ?? Pairings(identity: SenderIdentity(), macs: [])
-            let mac = try await MacClient.pair(with: invitation, at: endpoint, as: updated.identity, deviceName: UIDevice.current.name)
+            let identity = pairings?.identity ?? SenderIdentity()
+            let mac = try await MacClient.pair(with: invitation, at: endpoint, as: identity, deviceName: UIDevice.current.name)
+            // Read again: another Mac may have been unpaired in the meantime.
+            var updated = pairings ?? Pairings(identity: identity, macs: [])
             updated.macs.removeAll { $0.id == mac.id }
             updated.macs.append(mac)
             try updated.save()

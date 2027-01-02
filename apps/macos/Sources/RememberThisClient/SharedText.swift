@@ -1,14 +1,16 @@
 import Foundation
+import UniformTypeIdentifiers
 
 /// Reads the text and web links that another app copied or shared.
 public enum SharedText {
     @MainActor
     public static func load(from providers: [NSItemProvider]) async -> String? {
         var parts: [String] = []
-        for provider in providers {
+        // A file would otherwise turn into the text of its local path.
+        for provider in providers where !provider.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier) {
             if let text = await load(String.self, from: provider) {
                 parts.append(text)
-            } else if let url = await load(URL.self, from: provider), !url.isFileURL {
+            } else if let url = await load(URL.self, from: provider) {
                 parts.append(url.absoluteString)
             }
         }
