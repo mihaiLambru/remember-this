@@ -162,7 +162,8 @@ cd apps/android
 
 For Swift, install `protoc` and `protoc-gen-swift` on `PATH`; use a Swift generator
 compatible with the runtime version in `apps/macos/Package.resolved` (currently
-1.38.1). From `apps/macos`:
+1.38.1). The Xcode project of the iOS app has its own `Package.resolved`; keep both
+on the same version. From `apps/macos`:
 
 ```sh
 bash scripts/generate-protocol.sh

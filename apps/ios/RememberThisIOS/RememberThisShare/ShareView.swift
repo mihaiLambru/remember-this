@@ -89,7 +89,7 @@ struct ShareView: View {
         Task {
             guard await model.send(to: mac) else { return }
             UIAccessibility.post(notification: .announcement, argument: "Sent to \(mac.name)")
-            try? await Task.sleep(for: .seconds(1))
+            try? await Task.sleep(for: .seconds(1.5))
             close(true)
         }
     }

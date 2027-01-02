@@ -39,12 +39,12 @@ struct MainView: View {
         .alert("Remember This", isPresented: .constant(model.notice != nil), presenting: model.notice) { _ in
             Button("OK") { model.notice = nil }
         } message: { Text($0) }
-        .confirmationDialog(
+        .alert(
             "Unpair \(unpairing?.name ?? "this Mac")?",
             isPresented: Binding { unpairing != nil } set: { if !$0 { unpairing = nil } },
-            titleVisibility: .visible,
             presenting: unpairing
         ) { mac in
+            Button("Cancel", role: .cancel) {}
             Button("Unpair", role: .destructive) { model.unpair(mac) }
         } message: { _ in
             Text("To send to this Mac again, you will need to scan a new pairing code.")
@@ -128,6 +128,7 @@ private struct MacCard: View {
                             Task { await model.send(providers, to: mac) }
                         }
                         .labelStyle(.titleAndIcon)
+                        .controlSize(.large)
                         .accessibilityHint("Sends what you copied to \(mac.name)")
                         Text(delivery == .sent ? "Sent. Ready to paste on the Mac." : "Sends what you copied")
                             .font(Notebook.hand(16))

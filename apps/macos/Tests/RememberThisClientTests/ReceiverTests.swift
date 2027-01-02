@@ -8,7 +8,7 @@ import XCTest
 /// only runs when asked to, as CI does.
 @MainActor
 final class ReceiverTests: XCTestCase {
-    static let manager = PairingInvitationManager()
+    private static let manager = PairingInvitationManager()
     private static var received: [String] = []
     private let mac = NWEndpoint.hostPort(host: "::1", port: 47653)
     private let sender = SenderIdentity()
