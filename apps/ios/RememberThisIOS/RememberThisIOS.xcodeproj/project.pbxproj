@@ -12,7 +12,9 @@
 		A10000000000000000000013 /* patrick_hand.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000D /* patrick_hand.ttf */; };
 		A10000000000000000000014 /* caveat_bold.ttf in Resources */ = {isa = PBXBuildFile; fileRef = A1000000000000000000000E /* caveat_bold.ttf */; };
 		A10000000000000000000015 /* RememberThisClient in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000053 /* RememberThisClient */; };
+		A10000000000000000000016 /* RememberThisDesign in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000054 /* RememberThisDesign */; };
 		A10000000000000000000017 /* RememberThisClient in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000055 /* RememberThisClient */; };
+		A10000000000000000000018 /* RememberThisDesign in Frameworks */ = {isa = PBXBuildFile; productRef = A10000000000000000000056 /* RememberThisDesign */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -94,6 +96,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000015 /* RememberThisClient in Frameworks */,
+				A10000000000000000000016 /* RememberThisDesign in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -102,6 +105,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				A10000000000000000000017 /* RememberThisClient in Frameworks */,
+				A10000000000000000000018 /* RememberThisDesign in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -163,6 +167,7 @@
 			name = RememberThisIOS;
 			packageProductDependencies = (
 				A10000000000000000000053 /* RememberThisClient */,
+				A10000000000000000000054 /* RememberThisDesign */,
 			);
 			productName = RememberThisIOS;
 			productReference = A10000000000000000000004 /* Remember This.app */;
@@ -187,6 +192,7 @@
 			name = RememberThisShare;
 			packageProductDependencies = (
 				A10000000000000000000055 /* RememberThisClient */,
+				A10000000000000000000056 /* RememberThisDesign */,
 			);
 			productName = RememberThisShare;
 			productReference = A1000000000000000000000B /* RememberThisShare.appex */;
@@ -422,9 +428,17 @@
 			isa = XCSwiftPackageProductDependency;
 			productName = RememberThisClient;
 		};
+		A10000000000000000000054 /* RememberThisDesign */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = RememberThisDesign;
+		};
 		A10000000000000000000055 /* RememberThisClient */ = {
 			isa = XCSwiftPackageProductDependency;
 			productName = RememberThisClient;
+		};
+		A10000000000000000000056 /* RememberThisDesign */ = {
+			isa = XCSwiftPackageProductDependency;
+			productName = RememberThisDesign;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

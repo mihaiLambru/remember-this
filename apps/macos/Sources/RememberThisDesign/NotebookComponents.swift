@@ -125,13 +125,22 @@ public struct DoodleButtonStyle: ButtonStyle {
         let isProminent: Bool
         @Environment(\.isEnabled) private var isEnabled
 
+        #if os(iOS)
+        // Tall enough for a finger.
+        private let fontSize: CGFloat = 19
+        private let verticalPadding: CGFloat = 11
+        #else
+        private let fontSize: CGFloat = 16
+        private let verticalPadding: CGFloat = 5
+        #endif
+
         var body: some View {
             let outline = SketchRectangle(seed: 5, cornerRadius: 9)
             configuration.label
-                .font(Notebook.hand(16))
+                .font(Notebook.hand(fontSize))
                 .foregroundStyle(configuration.role == .destructive ? Notebook.redPen : Notebook.ink)
                 .padding(.horizontal, 14)
-                .padding(.vertical, 5)
+                .padding(.vertical, verticalPadding)
                 .background {
                     outline.fill(isProminent != configuration.isPressed ? Notebook.marker : Notebook.paper)
                 }

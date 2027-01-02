@@ -1,9 +1,9 @@
 import Foundation
 
-enum SharedText {
-    /// Joins the text and web links that another app handed over.
+/// Reads the text and web links that another app copied or shared.
+public enum SharedText {
     @MainActor
-    static func load(from providers: [NSItemProvider]) async -> String? {
+    public static func load(from providers: [NSItemProvider]) async -> String? {
         var parts: [String] = []
         for provider in providers {
             if let text = await load(String.self, from: provider) {
@@ -12,17 +12,24 @@ enum SharedText {
                 parts.append(url.absoluteString)
             }
         }
-        // Some apps hand over a link twice: alone, and at the end of the text.
+        return combine(parts)
+    }
+
+    /// Some apps hand over a link twice: alone, and inside the text. Keeps every
+    /// part that the others do not already contain.
+    static func combine(_ parts: [String]) -> String? {
         let unique = parts.enumerated().filter { index, part in
-            !parts.enumerated().contains { $0 != index && $1.contains(part) && ($1 != part || $0 < index) }
+            !parts.enumerated().contains { other, text in
+                other != index && text.contains(part) && (text != part || other < index)
+            }
         }
         let text = unique.map(\.element).joined(separator: "\n")
         return text.isEmpty ? nil : text
     }
 
     @MainActor
-    private static func load<Value: _ObjectiveCBridgeable & Sendable>(_ type: Value.Type, from provider: NSItemProvider) async -> Value?
-    where Value._ObjectiveCType: NSItemProviderReading {
+    private static func load<Value>(_ type: Value.Type, from provider: NSItemProvider) async -> Value?
+    where Value: _ObjectiveCBridgeable & Sendable, Value._ObjectiveCType: NSItemProviderReading {
         guard provider.canLoadObject(ofClass: type) else { return nil }
         return await withCheckedContinuation { continuation in
             _ = provider.loadObject(ofClass: type) { value, _ in continuation.resume(returning: value) }
