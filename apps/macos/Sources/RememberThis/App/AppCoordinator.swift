@@ -39,11 +39,6 @@ final class AppCoordinator: ObservableObject {
                 self?.monitor?.checkForChange()
             }
         }
-        // TEMPORARY: lets CI hand the pairing code to the iOS simulator.
-        if let path = ProcessInfo.processInfo.environment["RT_SPIKE_URI_FILE"] {
-            pairingInvitationManager.createInvitation()
-            try? pairingInvitationManager.invitation?.uri.write(toFile: path, atomically: true, encoding: .utf8)
-        }
         let status = shortcut.start { [weak self] in
             self?.showQuickPaste()
         }
